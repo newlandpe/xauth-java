@@ -5,6 +5,7 @@ import com.chernegasergiy.xauth.paper.PaperPlayer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -19,6 +20,20 @@ public final class PaperSessionListener implements Listener {
 
     public PaperSessionListener(XAuthCore core) {
         this.core = core;
+    }
+
+    /**
+     * Runs off the main thread, so the GeoIP lookup can hold the login until it finishes.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPreLogin(AsyncPlayerPreLoginEvent event) {
+        if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+            return;
+        }
+        String kickMessage = core.geoIp().check(event.getAddress().getHostAddress());
+        if (kickMessage != null) {
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, kickMessage);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
