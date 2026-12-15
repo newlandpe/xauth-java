@@ -1,5 +1,5 @@
 // End-to-end tests for the Paper/Spigot plugin. Starts xauthd and a Spigot or Paper server with the XAuth JAR,
-// joins with mineflayer bots, and checks registration, login, auto-login, and the login timeout.
+// joins with mineflayer bots, and runs the scenarios in scenarios.js.
 //
 // Environment:
 //   XAUTHD_BIN        the xauthd binary (xauth-core)
@@ -11,14 +11,11 @@ const { spawn } = require('child_process')
 const fs = require('fs')
 const net = require('net')
 const path = require('path')
-const mineflayer = require('mineflayer')
+const { sleep, waitFor } = require('./harness')
+const scenarios = require('./scenarios')
 
-const MINECRAFT_VERSION = process.env.MINECRAFT_VERSION || '1.20.4'
 const XAUTHD_PORT = 50051
-const SERVER_PORT = 25565
 const WORK = path.join(__dirname, 'work')
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function requireEnv(name) {
   if (!process.env[name]) throw new Error(`Set ${name}; see the comment at the top of e2e/run.js`)
@@ -31,15 +28,6 @@ function pluginJar() {
   const jar = fs.existsSync(dir) && fs.readdirSync(dir).find((name) => /^XAuth-Paper-.*\.jar$/.test(name))
   if (!jar) throw new Error(`No XAuth-Paper JAR in ${dir}; run ./gradlew :paper:build first`)
   return path.join(dir, jar)
-}
-
-// Polls check() until it returns true. check() may throw to fail early.
-async function waitFor(check, timeoutMs, description) {
-  const deadline = Date.now() + timeoutMs
-  while (!(await check())) {
-    if (Date.now() > deadline) throw new Error(`Timed out after ${timeoutMs / 1000}s waiting for ${description}`)
-    await sleep(200)
-  }
 }
 
 // Starts a process in dir, keeps its output in `output`, and copies it to dir/<name>.log.
@@ -77,109 +65,6 @@ async function stop(child, gracefully) {
   if (await Promise.race([exited.then(() => true), sleep(30000)])) return
   child.kill('SIGKILL')
   await exited
-}
-
-// A bot connected to the test server that records every chat line it receives.
-class Player {
-  static async join(username) {
-    // logErrors is off because a kick resets the connection; join() and `connected` report disconnects instead.
-    const bot = mineflayer.createBot({ host: '127.0.0.1', port: SERVER_PORT, username, version: MINECRAFT_VERSION, auth: 'offline', logErrors: false })
-    const player = new Player(username, bot)
-    await new Promise((resolve, reject) => {
-      bot.once('spawn', resolve)
-      bot.once('error', reject)
-      bot.once('end', (reason) => reject(new Error(`${username} disconnected before spawning: ${reason}`)))
-    })
-    return player
-  }
-
-  constructor(username, bot) {
-    this.username = username
-    this.bot = bot
-    this.messages = []
-    this.seen = 0
-    this.kickReason = null
-    this.connected = true
-    bot.on('messagestr', (message) => this.messages.push(message))
-    bot.on('kicked', (reason) => (this.kickReason = typeof reason === 'string' ? reason : JSON.stringify(reason)))
-    bot.on('end', () => (this.connected = false))
-  }
-
-  send(text) {
-    this.bot.chat(text)
-  }
-
-  // Waits for a chat line containing text that arrived after the previous expected line.
-  async expect(text, timeoutMs = 10000) {
-    await waitFor(
-      () => {
-        const index = this.messages.findIndex((message, i) => i >= this.seen && message.includes(text))
-        if (index >= 0) this.seen = index + 1
-        return index >= 0
-      },
-      timeoutMs,
-      `${this.username} to see "${text}"; received: ${JSON.stringify(this.messages.slice(this.seen))}`,
-    )
-  }
-
-  async expectKick(text, timeoutMs) {
-    await waitFor(() => !this.connected, timeoutMs, `${this.username} to be kicked`)
-    if (!this.kickReason?.includes(text)) throw new Error(`${this.username} was disconnected with ${this.kickReason}, expected "${text}"`)
-  }
-
-  async quit() {
-    if (!this.connected) return
-    this.bot.quit()
-    await waitFor(() => !this.connected, 10000, `${this.username} to disconnect`)
-  }
-}
-
-const scenarios = {
-  'a new player is restricted until they register': async () => {
-    const player = await Player.join('Alice')
-    try {
-      await player.expect('Please register with /register')
-      player.send('hello before auth')
-      await player.expect('You must log in to chat.')
-      player.send('/help')
-      await player.expect('You must log in to use this command.')
-      player.send('/register Secret123 Wrong123')
-      await player.expect('Passwords do not match.')
-      player.send('/register Secret123 Secret123')
-      await player.expect('You have successfully registered!')
-      player.send('hello after auth')
-      await player.expect('<Alice> hello after auth')
-    } finally {
-      await player.quit()
-    }
-  },
-
-  'a returning player logs in automatically, logs out, and logs in with a password': async () => {
-    const player = await Player.join('Alice')
-    try {
-      await player.expect('You have been automatically logged in.')
-      player.send('/logout')
-      await player.expect('You have been logged out.')
-      player.send('hello after logout')
-      await player.expect('You must log in to chat.')
-      player.send('/login Nope999')
-      await player.expect('Incorrect password.')
-      player.send('/login Secret123')
-      await player.expect('You have successfully logged in!')
-    } finally {
-      await player.quit()
-    }
-  },
-
-  'a player who does not log in is kicked after the timeout': async () => {
-    const player = await Player.join('Idle')
-    try {
-      await player.expect('Please register with /register')
-      await player.expectKick('You took too long to log in.', 45000)
-    } finally {
-      await player.quit()
-    }
-  },
 }
 
 async function main() {
