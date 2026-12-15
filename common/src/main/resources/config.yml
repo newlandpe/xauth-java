@@ -1,4 +1,4 @@
-# Configuration for XAuth (xauthd gRPC client) on Paper/Spigot and PowerNukkitX/Nukkit
+# Configuration for XAuth (xauthd gRPC client) on Paper/Spigot, PowerNukkitX, and Cloudburst Nukkit
 
 # Centralized xauthd daemon connection settings (applied on server restart)
 xauthd:
