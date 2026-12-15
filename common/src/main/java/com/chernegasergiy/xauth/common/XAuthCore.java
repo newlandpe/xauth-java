@@ -9,6 +9,7 @@ import com.chernegasergiy.xauth.common.config.ConfigSource;
 import com.chernegasergiy.xauth.common.config.XAuthConfig;
 import com.chernegasergiy.xauth.common.daemon.DaemonStream;
 import com.chernegasergiy.xauth.common.daemon.XAuthDaemonClient;
+import com.chernegasergiy.xauth.common.form.FormManager;
 import com.chernegasergiy.xauth.common.i18n.Translator;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
@@ -43,6 +44,7 @@ public final class XAuthCore {
     private final KickTimer kickTimer;
     private final AuthenticationService auth;
     private final AuthenticationFlowManager flow;
+    private final FormManager forms;
     private final XAuthCommands commands;
     private final DaemonStream stream;
 
@@ -55,6 +57,7 @@ public final class XAuthCore {
         this.kickTimer = new KickTimer(this);
         this.auth = new AuthenticationService(this);
         this.flow = new AuthenticationFlowManager(this);
+        this.forms = new FormManager(this);
         this.commands = new XAuthCommands(this);
         this.stream = new DaemonStream(this, this::handleCoreCommand);
     }
@@ -226,6 +229,10 @@ public final class XAuthCore {
 
     public AuthenticationFlowManager flow() {
         return flow;
+    }
+
+    public FormManager forms() {
+        return forms;
     }
 
     public XAuthCommands commands() {
