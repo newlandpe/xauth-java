@@ -54,7 +54,7 @@ Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Gua
 ## Prerequisites
 
 1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/xauth-ecosystem/xauthd) with its `grpc_address`, templates, and database.
-2. **Java 21 or newer** on the game server.
+2. **Java 17 or newer** for Paper/Spigot, **Java 21 or newer** for PowerNukkitX and Cloudburst Nukkit.
 3. **Paper/Spigot 1.20+**, **PowerNukkitX 3.x**, or **Cloudburst Nukkit**.
 
 ## Installation
