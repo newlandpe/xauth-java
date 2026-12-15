@@ -23,6 +23,7 @@ final class NukkitForms {
         }
         window.onSubmit((target, response) -> form.submit(new NukkitPlayer(target), response::getResponse));
         window.onClose(target -> form.close(new NukkitPlayer(target)));
+        window.onCancel((target, reason) -> form.close(new NukkitPlayer(target)));
         window.send(player);
     }
 }
