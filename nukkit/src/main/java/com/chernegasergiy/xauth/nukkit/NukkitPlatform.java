@@ -1,6 +1,7 @@
 package com.chernegasergiy.xauth.nukkit;
 
 import com.chernegasergiy.xauth.common.config.ConfigSource;
+import com.chernegasergiy.xauth.common.form.XAuthForm;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
 import com.chernegasergiy.xauth.common.platform.TaskHandle;
@@ -110,6 +111,12 @@ final class NukkitPlatform implements Platform {
     @Override
     public void clearTitle(PlatformPlayer player) {
         nukkit(player).clearTitle();
+    }
+
+    @Override
+    public boolean sendForm(PlatformPlayer player, XAuthForm form) {
+        NukkitForms.send(nukkit(player), form);
+        return true;
     }
 
     @Override
