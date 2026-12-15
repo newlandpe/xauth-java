@@ -114,6 +114,36 @@ module.exports = {
     }
   },
 
+  'too many wrong passwords lock the account on xauthd': async () => {
+    const player = await Player.join('Mallory')
+    try {
+      await player.expect('Please register with /register')
+      player.send('/register Secret123 Secret123')
+      await player.expect('You have successfully registered!')
+      player.send('/logout')
+      await player.expect('You have been logged out.')
+      // security.max_failed_attempts in xauthd.toml.
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        player.send('/login Wrong123')
+        await player.expect('Incorrect password.')
+      }
+      player.send('/login Secret123')
+      await player.expectKick('Too many failed attempts.', 10000)
+    } finally {
+      await player.quit()
+    }
+
+    // The lock lives on xauthd, so it outlasts the connection.
+    const again = await Player.join('Mallory')
+    try {
+      await again.expect('Please log in with /login')
+      again.send('/login Secret123')
+      await again.expectKick('Too many failed attempts.', 10000)
+    } finally {
+      await again.quit()
+    }
+  },
+
   'a player who does not log in is kicked after the timeout': async () => {
     const player = await Player.join('Idle')
     try {
