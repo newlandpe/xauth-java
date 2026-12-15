@@ -197,6 +197,24 @@ public void onFetchScopes(FetchScopesEvent event) {
 
 The plugin JARs land in `paper/build/libs/`, `nukkit/build/libs/`, and `cloudburst/build/libs/`. The build regenerates the gRPC stubs from `common/src/main/proto/xauth.proto`; when the protocol changes in `xauthd`, copy the new proto there.
 
+## End-to-End Tests
+
+`e2e/` starts `xauthd` and a Spigot 1.20.4 server with the Paper JAR, then joins with [mineflayer](https://github.com/PrismarineJS/mineflayer) bots. They check that a new player is restricted until they register, that a returning player logs in automatically, logs out, and logs in with a password, and that a player who never logs in is kicked. The [End-to-end](.github/workflows/e2e.yml) workflow runs them on every push and pull request.
+
+To run them locally, you need Node.js, a Spigot 1.20.4 JAR built with [BuildTools](https://www.spigotmc.org/wiki/buildtools/), and an `xauthd` binary built from [its repository](https://github.com/xauth-ecosystem/xauthd):
+
+```bash
+./gradlew :paper:build
+cd e2e
+npm ci
+XAUTHD_BIN=/path/to/xauthd/target/release/xauth-core \
+XAUTHD_TEMPLATES=/path/to/xauthd/templates \
+SPIGOT_JAR=/path/to/spigot-1.20.4.jar \
+npm test
+```
+
+The tests use ports `25565`, `50051`, and `8080`. Server and `xauthd` logs stay in `e2e/work/`.
+
 ## Contributing
 
 Contributions are welcome and appreciated! Here's how you can contribute:
