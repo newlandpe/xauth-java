@@ -21,6 +21,7 @@ Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and
 - **Dynamic Authentication Flows:** Follows `register_chain` and `login_chain` from `xauthd.toml`, and lets other plugins handle custom steps such as captchas.
 - **Real-Time Daemon Stream (`ConnectServer`):** Keeps one persistent gRPC stream open to receive `KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`, and `FETCH_SCOPES` commands and to report joins and quits.
 - **Player Protection & Restrictions:** Hides an unauthenticated player's inventory, forces survival mode, teleports them to a safe spot, hides them from other players, and blocks configurable actions until login completes.
+- **GeoIP Protection:** Blocks or allows players by country with an ip-api.com lookup, and can block connections from local networks.
 - **Bedrock Forms:** On PowerNukkitX and Cloudburst Nukkit, players can log in, register, and enter TOTP codes in forms instead of commands.
 - **Admin Controls:** `/xauth` commands for account lookup, forced password changes, online session management, and configuration reload.
 - **Multi-language Support:** Messages follow each player's client language (`en_US`, `uk_UA`, `id_ID`).
@@ -79,7 +80,7 @@ Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Gua
 | Responsibility | Where to Configure |
 | --- | --- |
 | Database, password hashing, rate limiting, TOTP requirement, `register_chain` / `login_chain`, session IP check | `xauthd.toml` |
-| `xauthd` endpoint and `server_id`, auto-login, login timeout, titles, forms, restrictions, safe teleport, visibility, IP join limit | `plugins/XAuth/config.yml` |
+| `xauthd` endpoint and `server_id`, auto-login, login timeout, titles, forms, restrictions, safe teleport, visibility, IP join limit, GeoIP | `plugins/XAuth/config.yml` |
 
 `/xauth reload` rereads `config.yml`. Changes to the `xauthd` connection settings apply after a server restart.
 
@@ -91,6 +92,7 @@ Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Gua
 | `protection.apply_blindness` | Supported | Ignored | Ignored |
 | `restrictions.allow_inventory_transaction` | Inventory clicks | Item stack requests | Inventory transactions |
 | `forms` | Ignored | Supported | Supported |
+| `geoip` | Blocks before login | Kicks after the lookup finishes | Blocks before login |
 
 ## Commands & Permissions
 
