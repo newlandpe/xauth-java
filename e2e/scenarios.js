@@ -184,6 +184,36 @@ module.exports = {
     }
   },
 
+  'players are kicked while xauthd is down and can join after it restarts': async ({ startXauthd, stopXauthd }) => {
+    await stopXauthd()
+    try {
+      await Player.expectRefused('Frank', 'Authentication service is temporarily unavailable.', 20000)
+    } finally {
+      await startXauthd()
+    }
+
+    // The plugin's gRPC channel waits a moment before it reconnects, so retry until Frank gets the prompt.
+    const joinWithPrompt = async () => {
+      const player = await Player.join('Frank').catch(() => null)
+      if (!player) return null
+      try {
+        await player.expect('Please register with /register', 5000)
+        return player
+      } catch {
+        await player.quit()
+        return null
+      }
+    }
+    let player = null
+    await waitFor(async () => (player = await joinWithPrompt()) !== null, 30000, 'Frank to be asked to register after xauthd restarts')
+    try {
+      player.send('/register Secret123 Secret123')
+      await player.expect('You have successfully registered!')
+    } finally {
+      await player.quit()
+    }
+  },
+
   'a player who does not log in is kicked after the timeout': async () => {
     const player = await Player.join('Idle')
     try {

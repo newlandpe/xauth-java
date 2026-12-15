@@ -24,10 +24,25 @@ class Player {
     const player = new Player(username, bot)
     await new Promise((resolve, reject) => {
       bot.once('spawn', resolve)
-      bot.once('error', reject)
-      bot.once('end', (reason) => reject(new Error(`${username} disconnected before spawning: ${reason}`)))
+      bot.once('end', (reason) => reject(new Error(`${username} could not join: ${player.kickReason ?? reason}`)))
     })
     return player
+  }
+
+  // Joins and expects the server to refuse or kick the player with a message that contains text.
+  static async expectRefused(username, text, timeoutMs = 10000) {
+    let player
+    try {
+      player = await Player.join(username)
+    } catch (error) {
+      if (error.message.includes(text)) return
+      throw error
+    }
+    try {
+      await player.expectKick(text, timeoutMs)
+    } finally {
+      await player.quit()
+    }
   }
 
   constructor(username, bot) {
@@ -40,6 +55,8 @@ class Player {
     bot.on('messagestr', (message) => this.messages.push(message))
     bot.on('kicked', (reason) => (this.kickReason = typeof reason === 'string' ? reason : JSON.stringify(reason)))
     bot.on('end', () => (this.connected = false))
+    // Without a listener, an 'error' event would crash the run; 'end' reports every disconnect.
+    bot.on('error', () => {})
   }
 
   send(text) {

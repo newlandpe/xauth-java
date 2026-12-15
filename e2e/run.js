@@ -33,7 +33,8 @@ function pluginJar() {
 // Starts a process in dir, keeps its output in `output`, and copies it to dir/<name>.log.
 function start(name, command, args, dir) {
   const child = spawn(command, args, { cwd: dir, stdio: ['pipe', 'pipe', 'pipe'] })
-  const log = fs.createWriteStream(path.join(dir, `${name}.log`))
+  // Appends, so a restarted process keeps the earlier log.
+  const log = fs.createWriteStream(path.join(dir, `${name}.log`), { flags: 'a' })
   child.output = ''
   for (const stream of [child.stdout, child.stderr]) {
     stream.on('data', (chunk) => {
@@ -85,12 +86,16 @@ async function main() {
   fs.writeFileSync(path.join(serverDir, 'eula.txt'), 'eula=true\n')
 
   let xauthd
+  const startXauthd = async () => {
+    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir)
+    await waitFor(() => xauthd.assertRunning() || portOpen(XAUTHD_PORT), 120000, 'xauthd to listen')
+  }
+  const stopXauthd = () => stop(xauthd, () => xauthd.kill('SIGTERM'))
   let server
   const failures = []
   try {
     console.log(`Starting xauthd and ${path.basename(serverJar)} with ${path.basename(plugin)}`)
-    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir)
-    await waitFor(() => xauthd.assertRunning() || portOpen(XAUTHD_PORT), 120000, 'xauthd to listen')
+    await startXauthd()
     server = start('server', 'java', ['-Xmx2G', '-jar', serverJar, '--nogui'], serverDir)
     await waitFor(() => server.assertRunning() || /\]: Done \(/.test(server.output), 300000, 'the server to start')
     if (!/\[XAuth\] Enabling XAuth/.test(server.output)) throw new Error('The server started without enabling XAuth')
@@ -105,7 +110,7 @@ async function main() {
 
     for (const [name, scenario] of Object.entries(scenarios)) {
       try {
-        await scenario({ runCommand })
+        await scenario({ runCommand, startXauthd, stopXauthd })
         console.log(`ok   ${name}`)
       } catch (error) {
         failures.push(name)
@@ -114,7 +119,7 @@ async function main() {
     }
   } finally {
     if (server) await stop(server, () => server.stdin.write('stop\n'))
-    if (xauthd) await stop(xauthd, () => xauthd.kill('SIGTERM'))
+    if (xauthd) await stopXauthd()
   }
 
   // Stack traces from the plugin mean it threw, even when every scenario passed.
