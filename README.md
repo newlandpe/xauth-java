@@ -199,7 +199,15 @@ The plugin JARs land in `paper/build/libs/`, `nukkit/build/libs/`, and `cloudbur
 
 ## End-to-End Tests
 
-`e2e/` starts `xauthd` and a Spigot or Paper server with the Paper JAR, then joins with [mineflayer](https://github.com/PrismarineJS/mineflayer) bots. They check that a new player is restricted until they register, that a returning player logs in automatically, logs out, and logs in with a password, and that a player who never logs in is kicked. The [End-to-end](.github/workflows/e2e.yml) workflow runs them on every push and pull request against Spigot 1.20.4 and Paper 1.20.4, 1.21.11, and 26.1.2.
+`e2e/` starts `xauthd` and a Spigot or Paper server with the Paper JAR, then joins with [mineflayer](https://github.com/PrismarineJS/mineflayer) bots and runs the scenarios in [`e2e/scenarios.js`](e2e/scenarios.js):
+
+- Registration, login, auto-login, and `/logout`, and the kick for a player who never logs in.
+- Restrictions before login: chat, commands, breaking blocks, and opening chests.
+- Hiding unauthenticated players, and the teleport to the safe spot and back.
+- The xauthd account lock after too many wrong passwords, and commands sent for the wrong step.
+- The `/xauth` console commands, the kick while `xauthd` is down and recovery after it restarts, and `max_joins_per_ip` after `/xauth reload`.
+
+The [End-to-end](.github/workflows/e2e.yml) workflow runs them on every push and pull request against Spigot 1.20.4 and Paper 1.20.4, 1.21.11, and 26.1.2.
 
 To run them locally, you need Node.js, a server JAR (a [Paper download](https://papermc.io/downloads/paper) or a Spigot JAR built with [BuildTools](https://www.spigotmc.org/wiki/buildtools/)), and an `xauthd` binary built from [its repository](https://github.com/xauth-ecosystem/xauthd):
 
