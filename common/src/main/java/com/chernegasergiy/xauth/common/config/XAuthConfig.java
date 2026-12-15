@@ -27,6 +27,11 @@ public record XAuthConfig(
         boolean logoutCommandAllowed,
         int loginTimeoutSeconds,
         int maxJoinsPerIp,
+        boolean geoipEnabled,
+        String geoipMode,
+        List<String> geoipCountryList,
+        Map<String, String> geoipForceResolveHosts,
+        String geoipCustomCaBundle,
         Map<ActionType, Boolean> allowedActions,
         List<String> allowedCommands
 ) {
@@ -59,6 +64,11 @@ public record XAuthConfig(
                 config.getBoolean("command_settings.allow_logout_command", true),
                 config.getInt("session.login-timeout", 30),
                 config.getInt("ip_limits.max_joins_per_ip", 0),
+                config.getBoolean("geoip.enabled", false),
+                config.getString("geoip.mode", "blacklist"),
+                config.getStringList("geoip.country-list"),
+                Map.copyOf(config.getStringMap("geoip.network.force-resolve-hosts")),
+                config.getString("geoip.network.custom-ca-bundle", ""),
                 Map.copyOf(allowedActions),
                 allowedCommands
         );
