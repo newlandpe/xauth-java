@@ -5,3 +5,7 @@ out/
 *.iml
 .vscode/
 .DS_Store
+
+# End-to-end tests
+e2e/node_modules/
+e2e/work/
