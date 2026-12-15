@@ -5,6 +5,7 @@ import com.chernegasergiy.xauth.cloudburst.CloudburstPlayer;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
+import cn.nukkit.event.player.PlayerAsyncPreLoginEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerLoginEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
@@ -18,6 +19,20 @@ public final class CloudburstSessionListener implements Listener {
 
     public CloudburstSessionListener(XAuthCore core) {
         this.core = core;
+    }
+
+    /**
+     * Runs in an async task, so the GeoIP lookup can hold the login until it finishes.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPreLogin(PlayerAsyncPreLoginEvent event) {
+        if (event.getLoginResult() != PlayerAsyncPreLoginEvent.LoginResult.SUCCESS) {
+            return;
+        }
+        String kickMessage = core.geoIp().check(event.getAddress());
+        if (kickMessage != null) {
+            event.disAllow(kickMessage);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
