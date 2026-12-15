@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  spigot:
-    name: Spigot 1.20.4
+  build:
+    name: Build plugin and xauthd
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -37,21 +37,6 @@ jobs:
       - name: Build Paper JAR
         run: ./gradlew :paper:build --no-daemon
 
-      # Spigot publishes no server JARs, so BuildTools compiles one. The JAR never changes, so it is cached.
-      - name: Cache Spigot
-        id: spigot-cache
-        uses: actions/cache@v6
-        with:
-          path: spigot/spigot-1.20.4.jar
-          key: spigot-1.20.4
-
-      - name: Build Spigot with BuildTools
-        if: steps.spigot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p spigot && cd spigot
-          curl -sSfL -o BuildTools.jar https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar
-          java -jar BuildTools.jar --rev 1.20.4 --compile spigot
-
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
 
@@ -67,6 +52,73 @@ jobs:
         working-directory: xauthd
         run: cargo build --release --locked
 
+      - name: Upload plugin and xauthd
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-build
+          path: |
+            paper/build/libs/XAuth-Paper-*.jar
+            xauthd/target/release/xauth-core
+            xauthd/templates
+          if-no-files-found: error
+
+  test:
+    name: ${{ matrix.server }} ${{ matrix.version }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { server: Spigot, version: 1.20.4, java: '21', jar: spigot/spigot-1.20.4.jar }
+          - { server: Paper, version: 1.20.4, java: '21', jar: server/paper.jar }
+          - { server: Paper, version: 1.21.11, java: '21', jar: server/paper.jar }
+          # The newest version mineflayer supports. Paper 26 needs Java 25.
+          - { server: Paper, version: 26.1.2, java: '25', jar: server/paper.jar }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download plugin and xauthd
+        uses: actions/download-artifact@v8
+        with:
+          name: e2e-build
+
+      # Artifacts do not keep file permissions.
+      - name: Make xauthd executable
+        run: chmod +x xauthd/target/release/xauth-core
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      # Spigot publishes no server JARs, so BuildTools compiles one. The JAR never changes, so it is cached.
+      - name: Cache Spigot
+        if: matrix.server == 'Spigot'
+        id: spigot-cache
+        uses: actions/cache@v6
+        with:
+          path: spigot/spigot-1.20.4.jar
+          key: spigot-1.20.4
+
+      - name: Build Spigot with BuildTools
+        if: matrix.server == 'Spigot' && steps.spigot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p spigot && cd spigot
+          curl -sSfL -o BuildTools.jar https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar
+          java -jar BuildTools.jar --rev 1.20.4 --compile spigot
+
+      - name: Download the latest Paper build
+        if: matrix.server == 'Paper'
+        run: |
+          mkdir -p server
+          builds=https://fill.papermc.io/v3/projects/paper/versions/${{ matrix.version }}/builds/latest
+          url=$(curl -sSf -A 'xauth-java e2e (https://github.com/xauth-ecosystem/xauth-java)' "$builds" | jq -r '.downloads["server:default"].url')
+          curl -sSfL -o server/paper.jar "$url"
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -79,7 +131,8 @@ jobs:
         env:
           XAUTHD_BIN: ${{ github.workspace }}/xauthd/target/release/xauth-core
           XAUTHD_TEMPLATES: ${{ github.workspace }}/xauthd/templates
-          SERVER_JAR: ${{ github.workspace }}/spigot/spigot-1.20.4.jar
+          SERVER_JAR: ${{ github.workspace }}/${{ matrix.jar }}
+          MINECRAFT_VERSION: ${{ matrix.version }}
         run: |
           npm ci
           npm test
@@ -88,6 +141,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-logs
+          name: e2e-logs-${{ matrix.server }}-${{ matrix.version }}
           path: e2e/work/**/*.log
           if-no-files-found: ignore
