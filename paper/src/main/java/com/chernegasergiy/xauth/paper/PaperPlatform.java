@@ -6,11 +6,15 @@ import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
 import com.chernegasergiy.xauth.common.platform.TaskHandle;
 import com.chernegasergiy.xauth.common.platform.XAuthEventBus;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.logging.Level;
 
@@ -74,7 +78,27 @@ final class PaperPlatform implements Platform {
     @Override
     public ConfigSource reloadConfig() {
         plugin.reloadConfig();
-        return plugin.getConfig()::get;
+        return configSource(plugin.getConfig());
+    }
+
+    /**
+     * Returns sections as maps of their values. Bukkit splits keys with dots, such as {@code "ip-api.com"},
+     * into nested sections, so only the leaf values keep the full key.
+     */
+    static ConfigSource configSource(FileConfiguration config) {
+        return path -> {
+            Object value = config.get(path);
+            if (!(value instanceof ConfigurationSection section)) {
+                return value;
+            }
+            Map<String, Object> values = new LinkedHashMap<>();
+            section.getValues(true).forEach((key, leaf) -> {
+                if (!(leaf instanceof ConfigurationSection)) {
+                    values.put(key, leaf);
+                }
+            });
+            return values;
+        };
     }
 
     @Override
