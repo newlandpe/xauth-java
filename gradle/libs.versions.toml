@@ -1,0 +1,21 @@
+[versions]
+grpc = "1.86.0"
+protobuf = "4.37.0"
+gson = "2.15.0"
+tomcat-annotations = "6.0.53"
+paper = "1.21.11-R0.1-SNAPSHOT"
+powernukkitx = "3.0.8-SNAPSHOT"
+
+[libraries]
+grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
+grpc-protobuf = { module = "io.grpc:grpc-protobuf", version.ref = "grpc" }
+grpc-netty-shaded = { module = "io.grpc:grpc-netty-shaded", version.ref = "grpc" }
+protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+tomcat-annotations = { module = "org.apache.tomcat:annotations-api", version.ref = "tomcat-annotations" }
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+powernukkitx = { module = "org.powernukkitx:server", version.ref = "powernukkitx" }
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version = "0.10.1" }
+shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
