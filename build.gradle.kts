@@ -22,6 +22,7 @@ subprojects {
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release = 21
+        // Paper/Spigot 1.20.x servers commonly run on Java 17, so the shared core and the Bukkit adapter target it.
+        options.release = if (project.name == "common" || project.name == "paper") 17 else 21
     }
 }
