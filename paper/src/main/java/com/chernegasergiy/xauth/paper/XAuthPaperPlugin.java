@@ -23,7 +23,7 @@ public final class XAuthPaperPlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         try {
-            core = new XAuthCore(new PaperPlatform(this), getConfig()::get);
+            core = new XAuthCore(new PaperPlatform(this), PaperPlatform.configSource(getConfig()));
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "Failed to create the xauthd client: " + e.getMessage(), e);
             getServer().getPluginManager().disablePlugin(this);
