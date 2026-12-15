@@ -1,5 +1,5 @@
 // The end-to-end scenarios. They run in order against one server and one xauthd database.
-const { Player, waitFor } = require('./harness')
+const { Player, sleep, waitFor } = require('./harness')
 
 // Puts a chest next to the player from the console and waits until the player's client has it.
 async function placeChest(player, runCommand) {
@@ -69,6 +69,26 @@ module.exports = {
       await expectBlock(runCommand, await player.digBelow(), 'minecraft:air')
     } finally {
       await player.quit()
+    }
+  },
+
+  'unauthenticated players and other players cannot see each other': async () => {
+    const alice = await Player.join('Alice')
+    const carol = await Player.join('Carol')
+    try {
+      await alice.expect('You have been automatically logged in.')
+      await carol.expect('Please register with /register')
+      // Give the server time to send any player list updates.
+      await sleep(2000)
+      if (alice.sees('Carol')) throw new Error('Alice sees Carol before Carol registers')
+      if (carol.sees('Alice')) throw new Error('Carol sees Alice before registering')
+
+      carol.send('/register Secret123 Secret123')
+      await carol.expect('You have successfully registered!')
+      await waitFor(() => alice.sees('Carol') && carol.sees('Alice'), 5000, 'Alice and Carol to see each other')
+    } finally {
+      await carol.quit()
+      await alice.quit()
     }
   },
 

@@ -63,6 +63,11 @@ class Player {
     if (!this.kickReason?.includes(text)) throw new Error(`${this.username} was disconnected with ${this.kickReason}, expected "${text}"`)
   }
 
+  // Whether the other player is in this bot's player list. Hidden players are removed from it.
+  sees(username) {
+    return username in this.bot.players
+  }
+
   // Waits until the bot stands on a block, for example after the plugin teleports it into the air.
   async land() {
     await waitFor(() => this.bot.entity.onGround, 15000, `${this.username} to land`)
