@@ -12,7 +12,7 @@
 
 [![Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml)
 
-Authentication plugin for **Paper/Spigot** (Java Edition) and **PowerNukkitX** (Bedrock Edition) powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
+Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and **Cloudburst Nukkit** (Bedrock Edition) powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
 
 ## Features
 
@@ -26,37 +26,38 @@ Authentication plugin for **Paper/Spigot** (Java Edition) and **PowerNukkitX** (
 
 ## Architecture
 
-One Gradle build produces a plugin JAR per server. Both adapters share the same core and differ only in how they talk to their server.
+One Gradle build produces a plugin JAR per server. All adapters share the same core and differ only in how they talk to their server.
 
 | Module | Contents |
 | --- | --- |
 | `:common` | Pure Java: the gRPC client and generated stubs, the `ConnectServer` stream, session token cache, authentication flow, commands, restrictions, and translations. |
 | `:paper` | Adapter for Paper and Spigot 1.20+. Uses only the Bukkit API. |
 | `:nukkit` | Adapter for PowerNukkitX 3.x (`org.powernukkitx` API). |
+| `:cloudburst` | Adapter for Cloudburst Nukkit (`cn.nukkit` API). |
 
 The core never imports server classes. Each adapter implements the `Platform` bridge (scheduling, players, state protection, visibility, titles) and an `XAuthEventBus` that turns lifecycle callbacks into native events, then forwards its server's join, quit, chat, command, and block events to `XAuthCore`.
 
 ```text
-Paper / PowerNukkitX events ──▶ adapter (Platform, XAuthEventBus, listeners)
-                                         │
-                                         ▼
-                                 :common XAuthCore ──gRPC──▶ xauthd
+Paper / PowerNukkitX / Cloudburst events ──▶ adapter (Platform, XAuthEventBus, listeners)
+                                                    │
+                                                    ▼
+                                            :common XAuthCore ──gRPC──▶ xauthd
 ```
 
 Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Guava, Gson) under `com.chernegasergiy.xauth.libs`, so it does not clash with the server's own libraries.
 
 > [!NOTE]
-> Cloudburst Nukkit still uses the `cn.nukkit` packages that PowerNukkitX 3 renamed to `org.powernukkitx`, so the `:nukkit` JAR does not load on it. Supporting Cloudburst needs another thin adapter over the same `:common` core.
+> PowerNukkitX 3 renamed the `cn.nukkit` packages to `org.powernukkitx`, so Bedrock servers need the JAR that matches their server: `XAuth-Nukkit` for PowerNukkitX and `XAuth-Cloudburst` for Cloudburst Nukkit.
 
 ## Prerequisites
 
 1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/xauth-ecosystem/xauthd) with its `grpc_address`, templates, and database.
 2. **Java 21 or newer** on the game server.
-3. **Paper/Spigot 1.20+** or **PowerNukkitX 3.x**.
+3. **Paper/Spigot 1.20+**, **PowerNukkitX 3.x**, or **Cloudburst Nukkit**.
 
 ## Installation
 
-1. Download `XAuth-Paper-<version>.jar` or `XAuth-Nukkit-<version>.jar` from [Releases](https://github.com/xauth-ecosystem/xauth-java/releases) or the latest [Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml) run.
+1. Download `XAuth-Paper-<version>.jar`, `XAuth-Nukkit-<version>.jar`, or `XAuth-Cloudburst-<version>.jar` from [Releases](https://github.com/xauth-ecosystem/xauth-java/releases) or the latest [Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml) run.
 2. Put it in the server's `plugins/` folder, start the server once to generate `plugins/XAuth/config.yml`, then stop it.
 3. Point `config.yml` at your `xauthd` instance:
    ```yaml
@@ -83,11 +84,11 @@ Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Gua
 
 ### Platform Differences
 
-| Setting | Paper/Spigot | PowerNukkitX |
-| --- | --- | --- |
-| `protection.protect_player_state` | Inventory, armor, off-hand, potion effects, XP | Inventory, armor, off-hand |
-| `protection.apply_blindness` | Supported | Ignored |
-| `restrictions.allow_inventory_transaction` | Inventory clicks | Item stack requests |
+| Setting | Paper/Spigot | PowerNukkitX | Cloudburst Nukkit |
+| --- | --- | --- | --- |
+| `protection.protect_player_state` | Inventory, armor, off-hand, potion effects, XP | Inventory, armor, off-hand | Inventory, armor, off-hand |
+| `protection.apply_blindness` | Supported | Ignored | Ignored |
+| `restrictions.allow_inventory_transaction` | Inventory clicks | Item stack requests | Inventory transactions |
 
 ## Commands & Permissions
 
@@ -150,13 +151,17 @@ xauth.core().flow().registerAuthenticationStep(new CaptchaStep(xauth.core()));
 // PowerNukkitX
 var xauth = (com.chernegasergiy.xauth.nukkit.XAuthNukkitPlugin) getServer().getPluginManager().getPlugin("XAuth");
 xauth.core().flow().registerAuthenticationStep(new CaptchaStep(xauth.core()));
+
+// Cloudburst Nukkit
+var xauth = (com.chernegasergiy.xauth.cloudburst.XAuthCloudburstPlugin) getServer().getPluginManager().getPlugin("XAuth");
+xauth.core().flow().registerAuthenticationStep(new CaptchaStep(xauth.core()));
 ```
 
 Add `depend: [XAuth]` (or `softdepend`) to your `plugin.yml` so XAuth enables first.
 
 ### Events
 
-Both adapters fire the same events, as Bukkit events in `com.chernegasergiy.xauth.paper.event` and as PowerNukkitX events in `com.chernegasergiy.xauth.nukkit.event`. Every event has `getPlayer()`.
+All adapters fire the same events: as Bukkit events in `com.chernegasergiy.xauth.paper.event`, as PowerNukkitX events in `com.chernegasergiy.xauth.nukkit.event`, and as Cloudburst Nukkit events in `com.chernegasergiy.xauth.cloudburst.event`. Every event has `getPlayer()`.
 
 | Event | Cancellable | When and what |
 | --- | --- | --- |
@@ -186,7 +191,7 @@ public void onFetchScopes(FetchScopesEvent event) {
 ./gradlew build
 ```
 
-The plugin JARs land in `paper/build/libs/` and `nukkit/build/libs/`. The build regenerates the gRPC stubs from `common/src/main/proto/xauth.proto`; when the protocol changes in `xauthd`, copy the new proto there.
+The plugin JARs land in `paper/build/libs/`, `nukkit/build/libs/`, and `cloudburst/build/libs/`. The build regenerates the gRPC stubs from `common/src/main/proto/xauth.proto`; when the protocol changes in `xauthd`, copy the new proto there.
 
 ## Contributing
 
