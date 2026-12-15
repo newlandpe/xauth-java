@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":common"))
-    compileOnly(libs.paper.api)
+    compileOnly(libs.spigot.api)
 }
 
 tasks.processResources {
