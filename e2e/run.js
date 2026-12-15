@@ -95,9 +95,17 @@ async function main() {
     await waitFor(() => server.assertRunning() || /\]: Done \(/.test(server.output), 300000, 'the server to start')
     if (!/\[XAuth\] Enabling XAuth/.test(server.output)) throw new Error('The server started without enabling XAuth')
 
+    // Runs a console command and waits for a console line that contains expected.
+    const runCommand = async (command, expected) => {
+      const from = server.output.length
+      server.stdin.write(`${command}\n`)
+      const printed = () => server.output.slice(from).replace(/\x1b\[[0-9;]*m|§./g, '')
+      await waitFor(() => printed().includes(expected), 10000, `"${expected}" after the console command ${command}`)
+    }
+
     for (const [name, scenario] of Object.entries(scenarios)) {
       try {
-        await scenario()
+        await scenario({ runCommand })
         console.log(`ok   ${name}`)
       } catch (error) {
         failures.push(name)

@@ -63,6 +63,34 @@ class Player {
     if (!this.kickReason?.includes(text)) throw new Error(`${this.username} was disconnected with ${this.kickReason}, expected "${text}"`)
   }
 
+  // Waits until the bot stands on a block, for example after the plugin teleports it into the air.
+  async land() {
+    await waitFor(() => this.bot.entity.onGround, 15000, `${this.username} to land`)
+  }
+
+  // Tries to break the block under the bot and returns its position. mineflayer shows the block as broken
+  // even when the server cancels the break, so check the result on the server.
+  async digBelow() {
+    const block = this.bot.blockAt(this.bot.entity.position.offset(0, -1, 0))
+    await Promise.race([this.bot.dig(block).catch(() => {}), sleep(5000)])
+    this.bot.stopDigging()
+    return block.position
+  }
+
+  // Tries to open the container at position and reports whether its window opened.
+  async canOpen(position) {
+    let opened = false
+    const onOpen = (window) => {
+      opened = true
+      this.bot.closeWindow(window)
+    }
+    this.bot.once('windowOpen', onOpen)
+    this.bot.activateBlock(this.bot.blockAt(position)).catch(() => {})
+    await sleep(3000)
+    this.bot.removeListener('windowOpen', onOpen)
+    return opened
+  }
+
   async quit() {
     if (!this.connected) return
     this.bot.quit()

@@ -1,5 +1,19 @@
 // The end-to-end scenarios. They run in order against one server and one xauthd database.
-const { Player } = require('./harness')
+const { Player, waitFor } = require('./harness')
+
+// Puts a chest next to the player from the console and waits until the player's client has it.
+async function placeChest(player, runCommand) {
+  const position = player.bot.entity.position.floored().offset(1, 0, 0)
+  await runCommand(`setblock ${position.x} ${position.y} ${position.z} minecraft:chest`, 'Changed the block')
+  await waitFor(() => player.bot.blockAt(position)?.name === 'chest', 5000, 'the chest to appear')
+  return position
+}
+
+// Fails unless the server has block at position.
+async function expectBlock(runCommand, position, block) {
+  const where = `${position.x} ${position.y} ${position.z}`
+  await runCommand(`execute if block ${where} ${block} run say ${where} is ${block}`, `${where} is ${block}`)
+}
 
 module.exports = {
   'a new player is restricted until they register': async () => {
@@ -33,6 +47,26 @@ module.exports = {
       await player.expect('Incorrect password.')
       player.send('/login Secret123')
       await player.expect('You have successfully logged in!')
+    } finally {
+      await player.quit()
+    }
+  },
+
+  'an unauthenticated player cannot break blocks or open chests': async ({ runCommand }) => {
+    const player = await Player.join('Bob')
+    try {
+      await player.expect('Please register with /register')
+      await player.land()
+      const chest = await placeChest(player, runCommand)
+      await expectBlock(runCommand, await player.digBelow(), 'minecraft:grass_block')
+      if (await player.canOpen(chest)) throw new Error('Bob opened a chest before registering')
+
+      player.send('/register Secret123 Secret123')
+      await player.expect('You have successfully registered!')
+      await player.land()
+      const chestAfter = await placeChest(player, runCommand)
+      if (!(await player.canOpen(chestAfter))) throw new Error('Bob could not open a chest after registering')
+      await expectBlock(runCommand, await player.digBelow(), 'minecraft:air')
     } finally {
       await player.quit()
     }
