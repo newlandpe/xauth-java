@@ -163,6 +163,27 @@ module.exports = {
     }
   },
 
+  'console admin commands look up players and end sessions': async ({ runCommand }) => {
+    const alice = await Player.join('Alice')
+    try {
+      await alice.expect('You have been automatically logged in.')
+      await runCommand('xauth status list', '- Alice: Authenticated')
+      await runCommand('xauth lookup Mallory', 'Failed Attempts: 5')
+      await runCommand('xauth lookup Nobody', 'Player is not registered.')
+
+      await runCommand('xauth status end Alice', 'Session for player Alice has been ended.')
+      await alice.expect('Your session has been ended by an administrator.')
+      await alice.expect('Please log in with /login')
+      await runCommand('xauth status list', '- Alice: Unauthenticated')
+      alice.send('/login Secret123')
+      await alice.expect('You have successfully logged in!')
+
+      await runCommand('xauth forcepass Erin', 'Player Erin will be forced to change their password on next login.')
+    } finally {
+      await alice.quit()
+    }
+  },
+
   'a player who does not log in is kicked after the timeout': async () => {
     const player = await Player.join('Idle')
     try {
