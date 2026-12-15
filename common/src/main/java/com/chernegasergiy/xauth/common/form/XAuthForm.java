@@ -36,11 +36,11 @@ public record XAuthForm(
     public void submit(PlatformPlayer player, IntFunction<Object> response) {
         Map<String, Object> values = new HashMap<>();
         for (int i = 0; i < elements.size(); i++) {
-            switch (elements.get(i)) {
-                case Input input -> values.put(input.id(), response.apply(i));
-                case Toggle toggle -> values.put(toggle.id(), response.apply(i));
-                case Label ignored -> {
-                }
+            Element element = elements.get(i);
+            if (element instanceof Input input) {
+                values.put(input.id(), response.apply(i));
+            } else if (element instanceof Toggle toggle) {
+                values.put(toggle.id(), response.apply(i));
             }
         }
         onSubmit.accept(player, values);
