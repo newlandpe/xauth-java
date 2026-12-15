@@ -3,7 +3,7 @@ grpc = "1.86.0"
 protobuf = "4.37.0"
 gson = "2.15.0"
 tomcat-annotations = "6.0.53"
-paper = "1.21.11-R0.1-SNAPSHOT"
+paper = "26.3.build.273-stable"
 powernukkitx = "3.0.8-SNAPSHOT"
 
 [libraries]
