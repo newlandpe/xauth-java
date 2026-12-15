@@ -82,7 +82,8 @@ async function stop(child, gracefully) {
 // A bot connected to the test server that records every chat line it receives.
 class Player {
   static async join(username) {
-    const bot = mineflayer.createBot({ host: '127.0.0.1', port: SERVER_PORT, username, version: MINECRAFT_VERSION, auth: 'offline' })
+    // logErrors is off because a kick resets the connection; join() and `connected` report disconnects instead.
+    const bot = mineflayer.createBot({ host: '127.0.0.1', port: SERVER_PORT, username, version: MINECRAFT_VERSION, auth: 'offline', logErrors: false })
     const player = new Player(username, bot)
     await new Promise((resolve, reject) => {
       bot.once('spawn', resolve)
