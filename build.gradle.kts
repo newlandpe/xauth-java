@@ -1,0 +1,26 @@
+plugins {
+    alias(libs.plugins.protobuf) apply false
+    alias(libs.plugins.shadow) apply false
+}
+
+allprojects {
+    group = "com.chernegasergiy.xauth"
+    version = "2.0.0"
+}
+
+subprojects {
+    apply(plugin = "java")
+
+    repositories {
+        mavenCentral()
+        maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://repo.powernukkitx.org/releases")
+        maven("https://repo.opencollab.dev/maven-releases")
+        maven("https://repo.opencollab.dev/maven-snapshots")
+    }
+
+    tasks.withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+        options.release = 21
+    }
+}
