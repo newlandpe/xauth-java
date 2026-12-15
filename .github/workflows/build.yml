@@ -45,6 +45,13 @@ jobs:
           path: nukkit/build/libs/XAuth-Nukkit-*.jar
           if-no-files-found: error
 
+      - name: Upload Cloudburst JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: XAuth-Cloudburst
+          path: cloudburst/build/libs/XAuth-Cloudburst-*.jar
+          if-no-files-found: error
+
   release:
     name: Publish GitHub Release
     needs: build
