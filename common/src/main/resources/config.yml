@@ -46,6 +46,18 @@ ip_limits:
   # Maximum number of concurrent connections per IP address. 0 to disable.
   max_joins_per_ip: 0
 
+# GeoIP Protection
+geoip:
+  enabled: false
+  # Available modes: blacklist, whitelist
+  mode: "blacklist"
+  # List of country codes (e.g., RU, BY, CN) or "LOCALHOST" for local network connections.
+  country-list: []
+  network:
+    force-resolve-hosts:
+      # Example: "ip-api.com": "208.95.112.1"
+    custom-ca-bundle: ""
+
 # Restrictions for unauthenticated players
 restrictions:
   allow_chat: false
