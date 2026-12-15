@@ -6,11 +6,12 @@ const SERVER_PORT = 25565
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Polls check() until it returns true. check() may throw to fail early.
+// Polls check() until it returns true. check() may throw to fail early. description may be a function,
+// so it describes the state at the timeout.
 async function waitFor(check, timeoutMs, description) {
   const deadline = Date.now() + timeoutMs
   while (!(await check())) {
-    if (Date.now() > deadline) throw new Error(`Timed out after ${timeoutMs / 1000}s waiting for ${description}`)
+    if (Date.now() > deadline) throw new Error(`Timed out after ${timeoutMs / 1000}s waiting for ${typeof description === 'function' ? description() : description}`)
     await sleep(200)
   }
 }
@@ -54,7 +55,7 @@ class Player {
         return index >= 0
       },
       timeoutMs,
-      `${this.username} to see "${text}"; received: ${JSON.stringify(this.messages.slice(this.seen))}`,
+      () => `${this.username} to see "${text}"; received: ${JSON.stringify(this.messages.slice(this.seen))}`,
     )
   }
 
@@ -74,7 +75,7 @@ class Player {
     await waitFor(
       () => Math.abs(at().x - x) < 0.5 && Math.abs(at().z - z) < 0.5,
       10000,
-      `${this.username} to reach x=${x} z=${z}; it is at ${at()}`,
+      () => `${this.username} to reach x=${x} z=${z}; it is at ${at()}`,
     )
   }
 
