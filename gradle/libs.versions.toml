@@ -5,6 +5,7 @@ gson = "2.15.0"
 tomcat-annotations = "6.0.53"
 paper = "1.21.11-R0.1-SNAPSHOT"
 powernukkitx = "3.0.8-SNAPSHOT"
+nukkit = "1.0-SNAPSHOT"
 
 [libraries]
 grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
@@ -15,6 +16,7 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 tomcat-annotations = { module = "org.apache.tomcat:annotations-api", version.ref = "tomcat-annotations" }
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 powernukkitx = { module = "org.powernukkitx:server", version.ref = "powernukkitx" }
+nukkit = { module = "cn.nukkit:nukkit", version.ref = "nukkit" }
 
 [plugins]
 protobuf = { id = "com.google.protobuf", version = "0.10.1" }
