@@ -1,0 +1,205 @@
+[![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/banner-direct.svg)](https://stand-with-ukraine.pp.ua)
+
+# XAuth (`xauth-java`)
+
+> [!CAUTION]
+> **Experimental Software Notice**
+>
+> `xauth-java` is the Java port of [`xauth-pmmp`](https://github.com/xauth-ecosystem/xauth-pmmp): a thin client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over gRPC.
+>
+> - Accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`, not on the game server.
+> - The plugin has not been tested against a live server yet.
+
+[![Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml)
+
+Authentication plugin for **Paper/Spigot** (Java Edition) and **PowerNukkitX** (Bedrock Edition) powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
+
+## Features
+
+- **Centralized `xauthd` Authentication:** Registration, login, and TOTP 2FA run on `xauthd` through non-blocking gRPC calls. The game server stores no passwords and runs no SQL.
+- **Auto-Login Sessions:** Caches `xauthd` session JWTs in `sessions.json` and validates them on join with `ValidateSession`.
+- **Dynamic Authentication Flows:** Follows `register_chain` and `login_chain` from `xauthd.toml`, and lets other plugins handle custom steps such as captchas.
+- **Real-Time Daemon Stream (`ConnectServer`):** Keeps one persistent gRPC stream open to receive `KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`, and `FETCH_SCOPES` commands and to report joins and quits.
+- **Player Protection & Restrictions:** Hides an unauthenticated player's inventory, forces survival mode, teleports them to a safe spot, hides them from other players, and blocks configurable actions until login completes.
+- **Admin Controls:** `/xauth` commands for account lookup, forced password changes, online session management, and configuration reload.
+- **Multi-language Support:** Messages follow each player's client language (`en_US`, `uk_UA`, `id_ID`).
+
+## Architecture
+
+One Gradle build produces a plugin JAR per server. Both adapters share the same core and differ only in how they talk to their server.
+
+| Module | Contents |
+| --- | --- |
+| `:common` | Pure Java: the gRPC client and generated stubs, the `ConnectServer` stream, session token cache, authentication flow, commands, restrictions, and translations. |
+| `:paper` | Adapter for Paper and Spigot 1.20+. Uses only the Bukkit API. |
+| `:nukkit` | Adapter for PowerNukkitX 3.x (`org.powernukkitx` API). |
+
+The core never imports server classes. Each adapter implements the `Platform` bridge (scheduling, players, state protection, visibility, titles) and an `XAuthEventBus` that turns lifecycle callbacks into native events, then forwards its server's join, quit, chat, command, and block events to `XAuthCore`.
+
+```text
+Paper / PowerNukkitX events ──▶ adapter (Platform, XAuthEventBus, listeners)
+                                         │
+                                         ▼
+                                 :common XAuthCore ──gRPC──▶ xauthd
+```
+
+Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Guava, Gson) under `com.chernegasergiy.xauth.libs`, so it does not clash with the server's own libraries.
+
+> [!NOTE]
+> Cloudburst Nukkit still uses the `cn.nukkit` packages that PowerNukkitX 3 renamed to `org.powernukkitx`, so the `:nukkit` JAR does not load on it. Supporting Cloudburst needs another thin adapter over the same `:common` core.
+
+## Prerequisites
+
+1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/xauth-ecosystem/xauthd) with its `grpc_address`, templates, and database.
+2. **Java 21 or newer** on the game server.
+3. **Paper/Spigot 1.20+** or **PowerNukkitX 3.x**.
+
+## Installation
+
+1. Download `XAuth-Paper-<version>.jar` or `XAuth-Nukkit-<version>.jar` from [Releases](https://github.com/xauth-ecosystem/xauth-java/releases) or the latest [Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml) run.
+2. Put it in the server's `plugins/` folder, start the server once to generate `plugins/XAuth/config.yml`, then stop it.
+3. Point `config.yml` at your `xauthd` instance:
+   ```yaml
+   xauthd:
+     grpc_address: "127.0.0.1:50051"
+     server_id: "java-1"
+     tls_ca_cert: ""
+     request_timeout_seconds: 5
+     reconnect_interval_seconds: 5
+     auto_login_enabled: true
+     auto_complete_unhandled_steps: false
+   ```
+4. Firewall `xauthd`'s gRPC port (`50051`) or bind it to a private network, so only trusted game servers can reach it.
+5. Start the server. The plugin opens the `ConnectServer` stream and sends `SERVER_START`.
+
+## Configuration Split (`xauthd.toml` vs `config.yml`)
+
+| Responsibility | Where to Configure |
+| --- | --- |
+| Database, password hashing, rate limiting, TOTP requirement, `register_chain` / `login_chain`, session IP check | `xauthd.toml` |
+| `xauthd` endpoint and `server_id`, auto-login, login timeout, titles, restrictions, safe teleport, visibility, IP join limit | `plugins/XAuth/config.yml` |
+
+`/xauth reload` rereads `config.yml`. Changes to the `xauthd` connection settings apply after a server restart.
+
+### Platform Differences
+
+| Setting | Paper/Spigot | PowerNukkitX |
+| --- | --- | --- |
+| `protection.protect_player_state` | Inventory, armor, off-hand, potion effects, XP | Inventory, armor, off-hand |
+| `protection.apply_blindness` | Supported | Ignored |
+| `restrictions.allow_inventory_transaction` | Inventory clicks | Item stack requests |
+
+## Commands & Permissions
+
+| Command | Description | Permission | Default |
+| --- | --- | --- | --- |
+| `/register <password> <confirm>` | Complete the `register` step in `xauthd` | `xauth.command.register` | `true` |
+| `/login <password>` | Complete the `password` step in `xauthd` | `xauth.command.login` | `true` |
+| `/totp <code>` | Complete the `totp` 2FA step in `xauthd` | `xauth.command.totp` | `true` |
+| `/logout` | End the session on `xauthd` and re-enter the auth flow | `xauth.command.logout` | `true` |
+| `/xauth help` | Show admin subcommands | `xauth.command.admin` | `op` |
+| `/xauth lookup <player>` | Query player status from `xauthd` (`GetPlayerInfo`) | `xauth.command.admin` | `op` |
+| `/xauth forcepasswordchange <player>` | Trigger `ForcePasswordChange` in `xauthd` | `xauth.command.admin` | `op` |
+| `/xauth status <list\|end> [player]` | Inspect or end an online player's session | `xauth.command.admin` | `op` |
+| `/xauth reload` | Reload `config.yml` and refresh visibility | `xauth.command.admin` | `op` |
+
+> [!NOTE]
+> Password resets and account unbans are managed centrally with `xauth-core admin reset-password` and `xauth-core admin unban` on the `xauthd` host.
+
+## Developer API
+
+### Custom Authentication Steps
+
+When `xauthd.toml` puts a custom step such as `captcha` in a chain, `xauthd` answers `next_action = "require_captcha"`. XAuth then calls the registered `AuthenticationStep` whose `getId()` returns `captcha`. The step is shared code: it receives a `PlatformPlayer`, and `handle()` returns the native player.
+
+```java
+import com.chernegasergiy.xauth.common.XAuthCore;
+import com.chernegasergiy.xauth.common.auth.AuthenticationStep;
+import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
+
+public final class CaptchaStep implements AuthenticationStep {
+
+    private final XAuthCore xauth;
+
+    public CaptchaStep(XAuthCore xauth) {
+        this.xauth = xauth;
+    }
+
+    @Override
+    public String getId() {
+        return "captcha";
+    }
+
+    @Override
+    public void start(PlatformPlayer player) {
+        player.sendMessage("§eComplete the captcha to continue!");
+        // After the player passes the check, report it to xauthd as step "captcha_complete":
+        // xauth.flow().completeStep(player, getId());
+        // Or skip it: xauth.flow().skipStep(player, getId());
+    }
+}
+```
+
+Register the step when your plugin enables:
+
+```java
+// Paper / Spigot
+var xauth = (com.chernegasergiy.xauth.paper.XAuthPaperPlugin) getServer().getPluginManager().getPlugin("XAuth");
+xauth.core().flow().registerAuthenticationStep(new CaptchaStep(xauth.core()));
+
+// PowerNukkitX
+var xauth = (com.chernegasergiy.xauth.nukkit.XAuthNukkitPlugin) getServer().getPluginManager().getPlugin("XAuth");
+xauth.core().flow().registerAuthenticationStep(new CaptchaStep(xauth.core()));
+```
+
+Add `depend: [XAuth]` (or `softdepend`) to your `plugin.yml` so XAuth enables first.
+
+### Events
+
+Both adapters fire the same events, as Bukkit events in `com.chernegasergiy.xauth.paper.event` and as PowerNukkitX events in `com.chernegasergiy.xauth.nukkit.event`. Every event has `getPlayer()`.
+
+| Event | Cancellable | When and what |
+| --- | --- | --- |
+| `PlayerPreAuthenticateEvent` | Yes | After `xauthd` completes the chain, before the player is marked authenticated. `getLoginType()`; `disallow(kickMessage)` restores the player's state and kicks them. |
+| `PlayerAuthenticateEvent` | No | After authentication, session caching, and state restore. `getLoginType()` returns `MANUAL`, `AUTO`, or `REGISTRATION`. |
+| `PlayerRegisterEvent` | No | After a registration flow, right before `PlayerAuthenticateEvent`. |
+| `PlayerAuthenticationFailedEvent` | No | After a failed step. `getFailedAttempts()` counts failures in the current flow. |
+| `PlayerDeauthenticateEvent` | No | On `/logout`, `/xauth status end`, or disconnect. `isQuit()` tells them apart. |
+| `PlayerAuthActionEvent` | Yes | An unauthenticated player tries an action that `config.yml` allows: cancelling blocks it. For `COMMAND`, it fires for commands outside `allowed_commands`, and cancelling lets the command run. `getActionType()`. |
+| `FetchScopesEvent` | No | `xauthd` needs custom OAuth2 scopes (`FETCH_SCOPES`). Fill them with `setScopeValue(scope, value)`; XAuth answers with `SCOPE_DATA_RESPONSE`. |
+
+On Paper, `PlayerAuthActionEvent` for chat fires asynchronously, like the chat event itself.
+
+```java
+// Paper example
+@EventHandler
+public void onFetchScopes(FetchScopesEvent event) {
+    if (event.hasRequestedScope("economy:balance")) {
+        event.setScopeValue("economy:balance", 1500.50);
+    }
+}
+```
+
+## Building from Source
+
+```bash
+./gradlew build
+```
+
+The plugin JARs land in `paper/build/libs/` and `nukkit/build/libs/`. The build regenerates the gRPC stubs from `common/src/main/proto/xauth.proto`; when the protocol changes in `xauthd`, copy the new proto there.
+
+## Contributing
+
+Contributions are welcome and appreciated! Here's how you can contribute:
+
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'feat: Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+Keep shared logic in `:common` and adapters thin.
+
+## License
+
+This project is licensed under the CSSM Unlimited License v2.0 (CSSM-ULv2). Please note that this is a custom license. See the [LICENSE](LICENSE) file for details.
