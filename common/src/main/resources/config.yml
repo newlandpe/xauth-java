@@ -24,6 +24,14 @@ language: en_US
 # Show titles for login prompts and results
 enable_titles: true
 
+# Login, registration, and 2FA forms instead of commands (PowerNukkitX and Cloudburst Nukkit only)
+forms:
+  enabled: false
+  kick-on-close: false # Kick player if they close the auth form without logging in
+  register:
+    rules_toggle:
+      enabled: true
+
 command_settings:
   # If enabled, /xauth forcepasswordchange immediately kicks the player to re-authenticate.
   force_change_immediate: true
