@@ -1,7 +1,7 @@
 name: XAuth
 main: com.chernegasergiy.xauth.cloudburst.XAuthCloudburstPlugin
 version: "${version}"
-api: ["3.0.0"]
+api: ["1.1.0"]
 load: POSTWORLD
 authors: [ChernegaSergiy, Luthfi]
 description: "Cloudburst Nukkit authentication plugin powered by the centralized xauthd gRPC daemon."
