@@ -1,0 +1,47 @@
+name: XAuth
+main: com.chernegasergiy.xauth.cloudburst.XAuthCloudburstPlugin
+version: "${version}"
+api: ["3.0.0"]
+load: POSTWORLD
+authors: [ChernegaSergiy, Luthfi]
+description: "Cloudburst Nukkit authentication plugin powered by the centralized xauthd gRPC daemon."
+website: https://github.com/xauth-ecosystem/xauth-java
+
+commands:
+  register:
+    description: "Register your account"
+    usage: "/register <password> <confirm_password>"
+    permission: xauth.command.register
+  login:
+    description: "Login to your account"
+    usage: "/login <password>"
+    permission: xauth.command.login
+  totp:
+    description: "Verify your 2FA TOTP code"
+    usage: "/totp <code>"
+    permission: xauth.command.totp
+  logout:
+    description: "Logout from your account"
+    usage: "/logout"
+    permission: xauth.command.logout
+  xauth:
+    description: "XAuth admin commands"
+    usage: "/xauth <help|lookup|forcepasswordchange|status|reload> [args]"
+    permission: xauth.command.admin
+
+permissions:
+  xauth.command.register:
+    description: "Allow player to register an account"
+    default: true
+  xauth.command.login:
+    description: "Allow player to login to their account"
+    default: true
+  xauth.command.totp:
+    description: "Allow player to verify a TOTP 2FA code"
+    default: true
+  xauth.command.logout:
+    description: "Allow player to logout from their account"
+    default: true
+  xauth.command.admin:
+    description: "Allows usage of the /xauth command"
+    default: op
