@@ -8,7 +8,7 @@
 > `xauth-java` is the Java port of [`xauth-pmmp`](https://github.com/xauth-ecosystem/xauth-pmmp): a thin client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over gRPC.
 >
 > - Accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`, not on the game server.
-> - The plugin has not been tested against a live server yet.
+> - Only the Paper/Spigot plugin is tested against a live server, by the [end-to-end tests](#end-to-end-tests). The PowerNukkitX and Cloudburst plugins have not been tested live yet.
 
 [![Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml)
 
