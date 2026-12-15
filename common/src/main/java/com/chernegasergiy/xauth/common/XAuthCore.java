@@ -10,6 +10,7 @@ import com.chernegasergiy.xauth.common.config.XAuthConfig;
 import com.chernegasergiy.xauth.common.daemon.DaemonStream;
 import com.chernegasergiy.xauth.common.daemon.XAuthDaemonClient;
 import com.chernegasergiy.xauth.common.form.FormManager;
+import com.chernegasergiy.xauth.common.geoip.GeoIpFilter;
 import com.chernegasergiy.xauth.common.i18n.Translator;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
@@ -46,6 +47,7 @@ public final class XAuthCore {
     private final AuthenticationFlowManager flow;
     private final FormManager forms;
     private final XAuthCommands commands;
+    private final GeoIpFilter geoIp;
     private final DaemonStream stream;
 
     public XAuthCore(Platform platform, ConfigSource configSource) throws IOException {
@@ -59,6 +61,7 @@ public final class XAuthCore {
         this.flow = new AuthenticationFlowManager(this);
         this.forms = new FormManager(this);
         this.commands = new XAuthCommands(this);
+        this.geoIp = new GeoIpFilter(this);
         this.stream = new DaemonStream(this, this::handleCoreCommand);
     }
 
@@ -237,5 +240,9 @@ public final class XAuthCore {
 
     public XAuthCommands commands() {
         return commands;
+    }
+
+    public GeoIpFilter geoIp() {
+        return geoIp;
     }
 }
