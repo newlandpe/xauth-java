@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":common"))
-    compileOnly(libs.powernukkitx)
+    compileOnly(libs.nukkit)
 }
 
 tasks.processResources {
