@@ -144,6 +144,25 @@ module.exports = {
     }
   },
 
+  'commands for another step are refused': async () => {
+    const player = await Player.join('Erin')
+    try {
+      await player.expect('Please register with /register')
+      player.send('/login Secret123')
+      await player.expect('Login password is not requested at this step.')
+      player.send('/register Secret123 Secret123')
+      await player.expect('You have successfully registered!')
+      player.send('/login Secret123')
+      await player.expect('You are already logged in.')
+      player.send('/logout')
+      await player.expect('You have been logged out.')
+      player.send('/register Secret123 Secret123')
+      await player.expect('Registration is not requested at this step.')
+    } finally {
+      await player.quit()
+    }
+  },
+
   'a player who does not log in is kicked after the timeout': async () => {
     const player = await Player.join('Idle')
     try {
