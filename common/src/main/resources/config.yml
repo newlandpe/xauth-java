@@ -1,0 +1,91 @@
+# Configuration for XAuth (xauthd gRPC client) on Paper/Spigot and PowerNukkitX/Nukkit
+
+# Centralized xauthd daemon connection settings (applied on server restart)
+xauthd:
+  # gRPC address of the xauthd core daemon (host:port)
+  grpc_address: "127.0.0.1:50051"
+  # Unique identifier for this game server instance
+  server_id: "java-1"
+  # Optional path to a PEM CA certificate for TLS (leave empty for plaintext on trusted networks)
+  tls_ca_cert: ""
+  # Request timeout in seconds for unary gRPC calls
+  request_timeout_seconds: 5
+  # Delay in seconds before reconnecting the ConnectServer stream after a disconnect
+  reconnect_interval_seconds: 5
+  # Enable auto-login by validating locally cached session tokens via xauthd ValidateSession
+  auto_login_enabled: true
+  # If true, custom steps from xauthd (e.g. "captcha") with no registered handler auto-complete.
+  # If false, players are kicked when a required custom step has no handler.
+  auto_complete_unhandled_steps: false
+
+# Default locale for messages when the player's locale is unknown or not bundled (en_US, uk_UA, id_ID).
+language: en_US
+
+# Show titles for login prompts and results
+enable_titles: true
+
+command_settings:
+  # If enabled, /xauth forcepasswordchange immediately kicks the player to re-authenticate.
+  force_change_immediate: true
+  # Allow players to use the /logout command.
+  allow_logout_command: true
+
+session:
+  # Seconds a player has to finish authentication before being kicked. Set to 0 to disable.
+  login-timeout: 30
+
+ip_limits:
+  # Maximum number of concurrent connections per IP address. 0 to disable.
+  max_joins_per_ip: 0
+
+# Restrictions for unauthenticated players
+restrictions:
+  allow_chat: false
+  # If false, the player is frozen in place.
+  allow_movement: true
+  allow_damage_receive: false
+  allow_damage_deal: false
+  allow_block_breaking: false
+  allow_block_placing: false
+  allow_item_dropping: false
+  # Interact with blocks (chests, doors, buttons).
+  allow_block_interaction: false
+  allow_item_use: false
+  allow_item_pickup: false
+  allow_inventory_open: false
+  # Move items within an open inventory. Only matters when allow_inventory_open is true.
+  allow_inventory_transaction: false
+  allow_crafting: false
+  # Commands unauthenticated players may use, lowercase and without the leading slash.
+  allowed_commands:
+    - login
+    - register
+    - totp
+
+# Player state protection before authentication
+protection:
+  # Force survival mode until the player logs in.
+  force_survival: true
+  # Teleport the player to a safe location until they log in.
+  teleport:
+    enabled: true
+    # Teleport the player back to their original position after login.
+    return_to_original_position: true
+    world: "world"
+    coords:
+      x: 128.5
+      y: 70.0
+      z: 128.5
+  # Hide and restore the player's inventory (and on Paper also armor, effects, health, food, and XP).
+  protect_player_state: true
+  # Apply blindness until the player logs in (Paper/Spigot only).
+  apply_blindness: true
+
+visibility:
+  # Hide unauthenticated players from everyone else (in-world and in the player list).
+  hide_unauthenticated: true
+  # Hide other players from unauthenticated players.
+  hide_others_from_unauthenticated: true
+
+# Do not change this
+config-version: 2.0
