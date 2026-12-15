@@ -15,7 +15,7 @@ import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.event.inventory.CraftItemEvent;
 import cn.nukkit.event.inventory.InventoryOpenEvent;
 import cn.nukkit.event.inventory.InventoryPickupItemEvent;
-import cn.nukkit.event.inventory.ItemStackRequestActionEvent;
+import cn.nukkit.event.inventory.InventoryTransactionEvent;
 import cn.nukkit.event.player.PlayerChatEvent;
 import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.event.player.PlayerDropItemEvent;
@@ -106,15 +106,13 @@ public final class CloudburstActionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onInventoryTransaction(ItemStackRequestActionEvent event) {
-        guard(event.getPlayer(), ActionType.INVENTORY_TRANSACTION, event);
+    public void onInventoryTransaction(InventoryTransactionEvent event) {
+        guard(event.getTransaction().getSource(), ActionType.INVENTORY_TRANSACTION, event);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCraft(CraftItemEvent event) {
-        if (event.getHolder() instanceof Player player) {
-            guard(player, ActionType.CRAFT, event);
-        }
+        guard(event.getPlayer(), ActionType.CRAFT, event);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
