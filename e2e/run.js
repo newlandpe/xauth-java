@@ -1,10 +1,11 @@
-// End-to-end tests for the Paper/Spigot plugin. Starts xauthd and a Spigot server with the XAuth JAR,
+// End-to-end tests for the Paper/Spigot plugin. Starts xauthd and a Spigot or Paper server with the XAuth JAR,
 // joins with mineflayer bots, and checks registration, login, auto-login, and the login timeout.
 //
 // Environment:
 //   XAUTHD_BIN        the xauthd binary (xauth-core)
 //   XAUTHD_TEMPLATES  the templates directory from the xauthd repository
-//   SPIGOT_JAR        a Spigot 1.20.4 server JAR built with BuildTools
+//   SERVER_JAR        a Spigot or Paper server JAR
+//   MINECRAFT_VERSION optional; the server's Minecraft version, 1.20.4 by default
 //   PLUGIN_JAR        optional; defaults to the JAR from `./gradlew :paper:build`
 const { spawn } = require('child_process')
 const fs = require('fs')
@@ -12,7 +13,7 @@ const net = require('net')
 const path = require('path')
 const mineflayer = require('mineflayer')
 
-const MINECRAFT_VERSION = '1.20.4'
+const MINECRAFT_VERSION = process.env.MINECRAFT_VERSION || '1.20.4'
 const XAUTHD_PORT = 50051
 const SERVER_PORT = 25565
 const WORK = path.join(__dirname, 'work')
@@ -183,7 +184,7 @@ const scenarios = {
 async function main() {
   const xauthdBin = requireEnv('XAUTHD_BIN')
   const xauthdTemplates = requireEnv('XAUTHD_TEMPLATES')
-  const spigotJar = requireEnv('SPIGOT_JAR')
+  const serverJar = requireEnv('SERVER_JAR')
   const plugin = pluginJar()
 
   fs.rmSync(WORK, { recursive: true, force: true })
@@ -201,12 +202,12 @@ async function main() {
   let server
   const failures = []
   try {
-    console.log(`Starting xauthd and Spigot with ${path.basename(plugin)}`)
+    console.log(`Starting xauthd and ${path.basename(serverJar)} with ${path.basename(plugin)}`)
     xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir)
     await waitFor(() => xauthd.assertRunning() || portOpen(XAUTHD_PORT), 120000, 'xauthd to listen')
-    server = start('server', 'java', ['-Xmx2G', '-jar', spigotJar, '--nogui'], serverDir)
-    await waitFor(() => server.assertRunning() || /\]: Done \(/.test(server.output), 300000, 'Spigot to start')
-    if (!/\[XAuth\] Enabling XAuth/.test(server.output)) throw new Error('Spigot started without enabling XAuth')
+    server = start('server', 'java', ['-Xmx2G', '-jar', serverJar, '--nogui'], serverDir)
+    await waitFor(() => server.assertRunning() || /\]: Done \(/.test(server.output), 300000, 'the server to start')
+    if (!/\[XAuth\] Enabling XAuth/.test(server.output)) throw new Error('The server started without enabling XAuth')
 
     for (const [name, scenario] of Object.entries(scenarios)) {
       try {

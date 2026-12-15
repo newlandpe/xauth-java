@@ -79,7 +79,7 @@ jobs:
         env:
           XAUTHD_BIN: ${{ github.workspace }}/xauthd/target/release/xauth-core
           XAUTHD_TEMPLATES: ${{ github.workspace }}/xauthd/templates
-          SPIGOT_JAR: ${{ github.workspace }}/spigot/spigot-1.20.4.jar
+          SERVER_JAR: ${{ github.workspace }}/spigot/spigot-1.20.4.jar
         run: |
           npm ci
           npm test

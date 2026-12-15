@@ -209,7 +209,7 @@ cd e2e
 npm ci
 XAUTHD_BIN=/path/to/xauthd/target/release/xauth-core \
 XAUTHD_TEMPLATES=/path/to/xauthd/templates \
-SPIGOT_JAR=/path/to/spigot-1.20.4.jar \
+SERVER_JAR=/path/to/spigot-1.20.4.jar \
 npm test
 ```
 
