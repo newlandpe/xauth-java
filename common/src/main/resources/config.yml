@@ -76,7 +76,7 @@ protection:
       x: 128.5
       y: 70.0
       z: 128.5
-  # Hide and restore the player's inventory (and on Paper also armor, effects, health, food, and XP).
+  # Hide and restore the player's inventory, armor, and off-hand (on Paper/Spigot also potion effects and XP).
   protect_player_state: true
   # Apply blindness until the player logs in (Paper/Spigot only).
   apply_blindness: true
