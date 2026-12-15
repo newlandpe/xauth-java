@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 
 /**
@@ -196,20 +197,21 @@ public final class AuthenticationFlowManager {
         switch (nextAction) {
             case "require_password" -> {
                 core.kickTimer().schedule(player);
-                prompt(player, "messages.login_prompt", "login_prompt");
+                prompt(player, "messages.login_prompt", "login_prompt", () -> core.forms().sendLoginForm(player));
                 return;
             }
             case "require_register" -> {
                 core.kickTimer().schedule(player);
-                prompt(player, "messages.register_prompt", "register_prompt");
+                prompt(player, "messages.register_prompt", "register_prompt", () -> core.forms().sendRegisterForm(player));
                 return;
             }
             case "require_totp" -> {
                 core.kickTimer().schedule(player);
-                if (message.startsWith("otpauth://")) {
-                    player.sendMessage(core.translator().translate(player, "messages.totp_setup_uri", "uri", message));
+                String setupUri = message.startsWith("otpauth://") ? message : null;
+                if (setupUri != null) {
+                    player.sendMessage(core.translator().translate(player, "messages.totp_setup_uri", "uri", setupUri));
                 }
-                prompt(player, "messages.totp_prompt", "totp_prompt");
+                prompt(player, "messages.totp_prompt", "totp_prompt", () -> core.forms().sendTotpForm(player, setupUri));
                 return;
             }
             default -> {
@@ -240,9 +242,11 @@ public final class AuthenticationFlowManager {
         player.kick(core.translator().translate(player, "messages.custom_step_unavailable", "step", stepId));
     }
 
-    private void prompt(PlatformPlayer player, String messageKey, String titleKey) {
+    private void prompt(PlatformPlayer player, String messageKey, String titleKey, BooleanSupplier form) {
         player.sendMessage(core.translator().translate(player, messageKey));
-        core.sendTitle(player, titleKey, Math.max(5, core.config().loginTimeoutSeconds()));
+        if (!form.getAsBoolean()) {
+            core.sendTitle(player, titleKey, Math.max(5, core.config().loginTimeoutSeconds()));
+        }
     }
 
     private void finalizeFlow(PlatformPlayer player, String sessionToken) {
