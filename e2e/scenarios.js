@@ -42,6 +42,7 @@ module.exports = {
       await player.expect('You have been automatically logged in.')
       player.send('/logout')
       await player.expect('You have been logged out.')
+      await player.expect('Please log in with /login')
       player.send('hello after logout')
       await player.expect('You must log in to chat.')
       player.send('/login Nope999')
@@ -106,6 +107,7 @@ module.exports = {
       await player.expectAt(5.5, 7.5)
       player.send('/logout')
       await player.expect('You have been logged out.')
+      await player.expect('Please log in with /login')
       await player.expectAt(128.5, 128.5)
       player.send('/login Secret123')
       await player.expect('You have successfully logged in!')
@@ -123,6 +125,7 @@ module.exports = {
       await player.expect('You have successfully registered!')
       player.send('/logout')
       await player.expect('You have been logged out.')
+      await player.expect('Please log in with /login')
       // security.max_failed_attempts in xauthd.toml.
       for (let attempt = 1; attempt <= 5; attempt++) {
         player.send('/login Wrong123')
@@ -157,6 +160,7 @@ module.exports = {
       await player.expect('You are already logged in.')
       player.send('/logout')
       await player.expect('You have been logged out.')
+      await player.expect('Please log in with /login')
       player.send('/register Secret123 Secret123')
       await player.expect('Registration is not requested at this step.')
     } finally {
