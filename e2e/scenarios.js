@@ -92,6 +92,28 @@ module.exports = {
     }
   },
 
+  'a player waits for login at the safe spot and returns to where they were': async ({ runCommand }) => {
+    const player = await Player.join('Dave')
+    try {
+      await player.expect('Please register with /register')
+      // protection.teleport.coords in the default config.yml.
+      await player.expectAt(128.5, 128.5)
+      player.send('/register Secret123 Secret123')
+      await player.expect('You have successfully registered!')
+
+      await runCommand('tp Dave 5.5 -62 7.5', 'Teleported Dave')
+      await player.expectAt(5.5, 7.5)
+      player.send('/logout')
+      await player.expect('You have been logged out.')
+      await player.expectAt(128.5, 128.5)
+      player.send('/login Secret123')
+      await player.expect('You have successfully logged in!')
+      await player.expectAt(5.5, 7.5)
+    } finally {
+      await player.quit()
+    }
+  },
+
   'a player who does not log in is kicked after the timeout': async () => {
     const player = await Player.join('Idle')
     try {

@@ -68,6 +68,16 @@ class Player {
     return username in this.bot.players
   }
 
+  // Waits for the bot's x and z to reach the given point.
+  async expectAt(x, z) {
+    const at = () => this.bot.entity.position
+    await waitFor(
+      () => Math.abs(at().x - x) < 0.5 && Math.abs(at().z - z) < 0.5,
+      10000,
+      `${this.username} to reach x=${x} z=${z}; it is at ${at()}`,
+    )
+  }
+
   // Waits until the bot stands on a block, for example after the plugin teleports it into the air.
   async land() {
     await waitFor(() => this.bot.entity.onGround, 15000, `${this.username} to land`)
