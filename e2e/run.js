@@ -110,7 +110,7 @@ async function main() {
 
     for (const [name, scenario] of Object.entries(scenarios)) {
       try {
-        await scenario({ runCommand, startXauthd, stopXauthd })
+        await scenario({ runCommand, startXauthd, stopXauthd, pluginConfig: path.join(serverDir, 'plugins', 'XAuth', 'config.yml') })
         console.log(`ok   ${name}`)
       } catch (error) {
         failures.push(name)

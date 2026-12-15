@@ -1,4 +1,5 @@
 // The end-to-end scenarios. They run in order against one server and one xauthd database.
+const fs = require('fs')
 const { Player, sleep, waitFor } = require('./harness')
 
 // Puts a chest next to the player from the console and waits until the player's client has it.
@@ -211,6 +212,22 @@ module.exports = {
       await player.expect('You have successfully registered!')
     } finally {
       await player.quit()
+    }
+  },
+
+  'a second player from the same IP is refused when max_joins_per_ip is 1': async ({ runCommand, pluginConfig }) => {
+    const original = fs.readFileSync(pluginConfig, 'utf8')
+    const limited = original.replace('max_joins_per_ip: 0', 'max_joins_per_ip: 1')
+    if (limited === original) throw new Error(`max_joins_per_ip: 0 is not in ${pluginConfig}`)
+    fs.writeFileSync(pluginConfig, limited)
+    await runCommand('xauth reload', 'XAuth configuration reloaded.')
+    const first = await Player.join('Alice')
+    try {
+      await Player.expectRefused('Grace', 'Connection limit exceeded for your IP address.')
+    } finally {
+      await first.quit()
+      fs.writeFileSync(pluginConfig, original)
+      await runCommand('xauth reload', 'XAuth configuration reloaded.')
     }
   },
 
