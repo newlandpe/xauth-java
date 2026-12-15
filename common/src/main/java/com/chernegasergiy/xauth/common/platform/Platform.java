@@ -1,6 +1,7 @@
 package com.chernegasergiy.xauth.common.platform;
 
 import com.chernegasergiy.xauth.common.config.ConfigSource;
+import com.chernegasergiy.xauth.common.form.XAuthForm;
 
 import java.nio.file.Path;
 import java.util.Collection;
@@ -51,6 +52,15 @@ public interface Platform {
     void sendTitle(PlatformPlayer player, String title, String subtitle, int staySeconds);
 
     void clearTitle(PlatformPlayer player);
+
+    /**
+     * Shows a Bedrock custom form to the player.
+     *
+     * @return {@code false} when the platform has no forms, such as Paper.
+     */
+    default boolean sendForm(PlatformPlayer player, XAuthForm form) {
+        return false;
+    }
 
     XAuthEventBus events();
 }
