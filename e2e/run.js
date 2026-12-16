@@ -11,7 +11,7 @@ const { spawn } = require('child_process')
 const fs = require('fs')
 const net = require('net')
 const path = require('path')
-const { sleep, waitFor } = require('./harness')
+const { waitFor } = require('./harness')
 const scenarios = require('./scenarios')
 
 const XAUTHD_PORT = 50051
@@ -31,8 +31,8 @@ function pluginJar() {
 }
 
 // Starts a process in dir, keeps its output in `output`, and copies it to dir/<name>.log.
-function start(name, command, args, dir) {
-  const child = spawn(command, args, { cwd: dir, stdio: ['pipe', 'pipe', 'pipe'] })
+function start(name, command, args, dir, env = process.env) {
+  const child = spawn(command, args, { cwd: dir, env, stdio: ['pipe', 'pipe', 'pipe'] })
   // Appends, so a restarted process keeps the earlier log.
   const log = fs.createWriteStream(path.join(dir, `${name}.log`), { flags: 'a' })
   child.output = ''
@@ -63,9 +63,12 @@ async function stop(child, gracefully) {
   if (child.exitCode !== null) return
   const exited = new Promise((resolve) => child.once('exit', resolve))
   gracefully()
-  if (await Promise.race([exited.then(() => true), sleep(30000)])) return
-  child.kill('SIGKILL')
-  await exited
+  const timeout = setTimeout(() => child.kill('SIGKILL'), 30000)
+  try {
+    await exited
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 async function main() {
@@ -86,8 +89,12 @@ async function main() {
   fs.writeFileSync(path.join(serverDir, 'eula.txt'), 'eula=true\n')
 
   let xauthd
+  const waitForStream = () => waitFor(
+    () => xauthd.assertRunning() || xauthd.output.includes('Registered streaming channel for server: java-1'),
+    30000, 'the plugin to register its command stream with xauthd',
+  )
   const startXauthd = async () => {
-    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir)
+    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir, { ...process.env, RUST_LOG: 'warn,xauth_core::transport::grpc::streaming=info' })
     await waitFor(() => xauthd.assertRunning() || portOpen(XAUTHD_PORT), 120000, 'xauthd to listen')
   }
   const stopXauthd = () => stop(xauthd, () => xauthd.kill('SIGTERM'))
@@ -100,6 +107,8 @@ async function main() {
     await waitFor(() => server.assertRunning() || /\]: Done \(/.test(server.output), 300000, 'the server to start')
     if (!/\[XAuth\] Enabling XAuth/.test(server.output)) throw new Error('The server started without enabling XAuth')
 
+    await waitForStream()
+
     // Runs a console command and waits for a console line that contains expected.
     const runCommand = async (command, expected) => {
       const from = server.output.length
@@ -110,7 +119,7 @@ async function main() {
 
     for (const [name, scenario] of Object.entries(scenarios)) {
       try {
-        await scenario({ runCommand, startXauthd, stopXauthd, pluginConfig: path.join(serverDir, 'plugins', 'XAuth', 'config.yml') })
+        await scenario({ runCommand, startXauthd, stopXauthd, waitForStream, pluginConfig: path.join(serverDir, 'plugins', 'XAuth', 'config.yml') })
         console.log(`ok   ${name}`)
       } catch (error) {
         failures.push(name)

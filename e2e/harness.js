@@ -22,10 +22,25 @@ class Player {
     // logErrors is off because a kick resets the connection; join() and `connected` report disconnects instead.
     const bot = mineflayer.createBot({ host: '127.0.0.1', port: SERVER_PORT, username, version: MINECRAFT_VERSION, auth: 'offline', logErrors: false })
     const player = new Player(username, bot)
-    await new Promise((resolve, reject) => {
-      bot.once('spawn', resolve)
-      bot.once('end', (reason) => reject(new Error(`${username} could not join: ${player.kickReason ?? reason}`)))
-    })
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => finish(new Error(`${username} timed out joining`)), 15000)
+        const spawned = () => finish()
+        const ended = (reason) => finish(new Error(`${username} could not join: ${player.kickReason ?? reason}`))
+        function finish(error) {
+          clearTimeout(timer)
+          bot.off('spawn', spawned)
+          bot.off('end', ended)
+          if (error) reject(error)
+          else resolve()
+        }
+        bot.once('spawn', spawned)
+        bot.once('end', ended)
+      })
+    } catch (error) {
+      bot.end()
+      throw error
+    }
     return player
   }
 
@@ -53,13 +68,17 @@ class Player {
     this.kickReason = null
     this.connected = true
     bot.on('messagestr', (message) => this.messages.push(message))
-    bot.on('kicked', (reason) => (this.kickReason = typeof reason === 'string' ? reason : JSON.stringify(reason)))
+    bot.on('kicked', (reason) => {
+      this.kickedAt = performance.now()
+      this.kickReason = typeof reason === 'string' ? reason : JSON.stringify(reason)
+    })
     bot.on('end', () => (this.connected = false))
     // Without a listener, an 'error' event would crash the run; 'end' reports every disconnect.
     bot.on('error', () => {})
   }
 
   send(text) {
+    this.seen = this.messages.length
     this.bot.chat(text)
   }
 
@@ -69,6 +88,7 @@ class Player {
       () => {
         const index = this.messages.findIndex((message, i) => i >= this.seen && message.includes(text))
         if (index >= 0) this.seen = index + 1
+        if (index < 0 && !this.connected) throw new Error(`${this.username} disconnected waiting for "${text}": ${this.kickReason}`)
         return index >= 0
       },
       timeoutMs,
@@ -86,13 +106,13 @@ class Player {
     return username in this.bot.players
   }
 
-  // Waits for the bot's x and z to reach the given point.
-  async expectAt(x, z) {
+  // Check height as well when the destination is on solid ground.
+  async expectAt(x, z, y) {
     const at = () => this.bot.entity.position
     await waitFor(
-      () => Math.abs(at().x - x) < 0.5 && Math.abs(at().z - z) < 0.5,
+      () => Math.abs(at().x - x) < 0.5 && Math.abs(at().z - z) < 0.5 && (y === undefined || Math.abs(at().y - y) < 0.5),
       10000,
-      () => `${this.username} to reach x=${x} z=${z}; it is at ${at()}`,
+      () => `${this.username} to reach x=${x} z=${z} y=${y ?? 'any'}; it is at ${at()}`,
     )
   }
 
@@ -105,23 +125,37 @@ class Player {
   // even when the server cancels the break, so check the result on the server.
   async digBelow() {
     const block = this.bot.blockAt(this.bot.entity.position.offset(0, -1, 0))
-    await Promise.race([this.bot.dig(block).catch(() => {}), sleep(5000)])
-    this.bot.stopDigging()
+    if (!this.bot.canDigBlock(block)) throw new Error(`Cannot attempt to dig ${block?.name}`)
+    const timer = setTimeout(() => this.bot.stopDigging(), 5000)
+    try {
+      await this.bot.dig(block)
+    } finally {
+      clearTimeout(timer)
+    }
     return block.position
   }
 
   // Tries to open the container at position and reports whether its window opened.
   async canOpen(position) {
-    let opened = false
-    const onOpen = (window) => {
-      opened = true
-      this.bot.closeWindow(window)
+    let onOpen
+    let timer
+    const opened = new Promise(resolve => {
+      onOpen = window => {
+        this.bot.closeWindow(window)
+        resolve(true)
+      }
+      this.bot.once('windowOpen', onOpen)
+      timer = setTimeout(() => resolve(false), 3000)
+    })
+    try {
+      await this.bot.activateBlock(this.bot.blockAt(position))
+      const result = await opened
+      if (!this.connected) throw new Error(`${this.username} disconnected during chest interaction`)
+      return result
+    } finally {
+      clearTimeout(timer)
+      this.bot.off('windowOpen', onOpen)
     }
-    this.bot.once('windowOpen', onOpen)
-    this.bot.activateBlock(this.bot.blockAt(position)).catch(() => {})
-    await sleep(3000)
-    this.bot.removeListener('windowOpen', onOpen)
-    return opened
   }
 
   async quit() {
