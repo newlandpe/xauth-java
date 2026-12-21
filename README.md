@@ -67,13 +67,14 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
    xauthd:
      rpc_address: "127.0.0.1:50052"
      server_id: "java-1"
+     rpc_secret: ""
      tls_ca_cert: ""
      request_timeout_seconds: 5
      reconnect_interval_seconds: 5
      auto_login_enabled: true
      auto_complete_unhandled_steps: false
    ```
-4. Firewall `xauthd`'s NDJSON-RPC port (`50052`) or bind it to a private network, so only trusted game servers can reach it.
+4. Firewall `xauthd`'s NDJSON-RPC port (`50052`) or bind it to a private network, so only trusted game servers can reach it, and set a matching `rpc_secret` in `xauthd.toml` (`[network].rpc_secret`) and `config.yml`.
 5. Start the server. The plugin opens the persistent NDJSON-RPC connection and sends `SERVER_START`.
 
 ## Configuration Split (`xauthd.toml` vs `config.yml`)
@@ -114,6 +115,30 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
 > Password resets and account unbans are managed centrally with `xauth-core admin reset-password` and `xauth-core admin unban` on the `xauthd` host.
 
 ## Developer API
+
+### Public API (`XAuthAPI`)
+
+External plugins can access the public API facade through the active plugin instance:
+
+```java
+import com.chernegasergiy.xauth.common.api.XAuthAPI;
+
+// Paper / Spigot
+XAuthAPI api = com.chernegasergiy.xauth.paper.XAuthPaperPlugin.getInstance().getApi();
+
+// PowerNukkitX
+XAuthAPI api = com.chernegasergiy.xauth.nukkit.XAuthNukkitPlugin.getInstance().getApi();
+
+// Cloudburst Nukkit
+XAuthAPI api = com.chernegasergiy.xauth.cloudburst.XAuthCloudburstPlugin.getInstance().getApi();
+
+if (api != null && api.isAuthenticated("Steve")) {
+    var online = api.getAuthenticatedPlayers();
+    api.lookup("Steve").thenAccept(info -> { /* inspect player status */ });
+}
+```
+
+`XAuthAPI` also exposes `registerAuthenticationStep(step)`, `completeAuthenticationStep(player, stepId)`, and `skipAuthenticationStep(player, stepId)`.
 
 ### Custom Authentication Steps
 
