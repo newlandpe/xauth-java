@@ -1,16 +1,16 @@
-# Configuration for XAuth (xauthd gRPC client) on Paper/Spigot, PowerNukkitX, and Cloudburst Nukkit
+# Configuration for XAuth (xauthd NDJSON-RPC client) on Paper/Spigot, PowerNukkitX, and Cloudburst Nukkit
 
 # Centralized xauthd daemon connection settings (applied on server restart)
 xauthd:
-  # gRPC address of the xauthd core daemon (host:port)
-  grpc_address: "127.0.0.1:50051"
+  # NDJSON-RPC address of the xauthd core daemon (host:port)
+  rpc_address: "127.0.0.1:50052"
   # Unique identifier for this game server instance
   server_id: "java-1"
   # Optional path to a PEM CA certificate for TLS (leave empty for plaintext on trusted networks)
   tls_ca_cert: ""
-  # Request timeout in seconds for unary gRPC calls
+  # Request timeout in seconds for RPC calls
   request_timeout_seconds: 5
-  # Delay in seconds before reconnecting the ConnectServer stream after a disconnect
+  # Delay in seconds before reconnecting to xauthd after a disconnect
   reconnect_interval_seconds: 5
   # Enable auto-login by validating locally cached session tokens via xauthd ValidateSession
   auto_login_enabled: true

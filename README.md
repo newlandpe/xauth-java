@@ -5,7 +5,7 @@
 > [!CAUTION]
 > **Experimental Software Notice**
 >
-> `xauth-java` is the Java port of [`xauth-pmmp`](https://github.com/xauth-ecosystem/xauth-pmmp): a thin client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over gRPC.
+> `xauth-java` is the Java port of [`xauth-pmmp`](https://github.com/xauth-ecosystem/xauth-pmmp): a thin client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over NDJSON-RPC.
 >
 > - Accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`, not on the game server.
 > - Only the Paper/Spigot plugin is tested against a live server, by the [end-to-end tests](#end-to-end-tests). The PowerNukkitX and Cloudburst plugins have not been tested live yet.
@@ -16,10 +16,10 @@ Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and
 
 ## Features
 
-- **Centralized `xauthd` Authentication:** Registration, login, and TOTP 2FA run on `xauthd` through non-blocking gRPC calls. The game server stores no passwords and runs no SQL.
+- **Centralized `xauthd` Authentication:** Registration, login, and TOTP 2FA run on `xauthd` through non-blocking NDJSON-RPC calls. The game server stores no passwords and runs no SQL.
 - **Auto-Login Sessions:** Caches `xauthd` session JWTs in `sessions.json` and validates them on join with `ValidateSession`.
 - **Dynamic Authentication Flows:** Follows `register_chain` and `login_chain` from `xauthd.toml`, and lets other plugins handle custom steps such as captchas.
-- **Real-Time Daemon Stream (`ConnectServer`):** Keeps one persistent gRPC stream open to receive `KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`, and `FETCH_SCOPES` commands and to report joins and quits.
+- **Persistent Daemon Connection:** Keeps one TCP/TLS NDJSON-RPC socket open to multiplex RPC requests, receive `KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`, and `FETCH_SCOPES` commands, and report joins and quits.
 - **Player Protection & Restrictions:** Hides an unauthenticated player's inventory, forces survival mode, teleports them to a safe spot, hides them from other players, and blocks configurable actions until login completes.
 - **GeoIP Protection:** Blocks or allows players by country with an ip-api.com lookup, and can block connections from local networks.
 - **Bedrock Forms:** On PowerNukkitX and Cloudburst Nukkit, players can log in, register, and enter TOTP codes in forms instead of commands.
@@ -32,7 +32,7 @@ One Gradle build produces a plugin JAR per server. All adapters share the same c
 
 | Module | Contents |
 | --- | --- |
-| `:common` | Pure Java: the gRPC client and generated stubs, the `ConnectServer` stream, session token cache, authentication flow, commands, restrictions, and translations. |
+| `:common` | Pure Java: the single-socket NDJSON-RPC client and protocol models, session token cache, authentication flow, commands, restrictions, and translations. |
 | `:paper` | Adapter for Paper and Spigot 1.20+. Uses only the Bukkit API. |
 | `:nukkit` | Adapter for PowerNukkitX 3.x (`org.powernukkitx` API). |
 | `:cloudburst` | Adapter for Cloudburst Nukkit (`cn.nukkit` API). |
@@ -43,17 +43,17 @@ The core never imports server classes. Each adapter implements the `Platform` br
 Paper / PowerNukkitX / Cloudburst events ──▶ adapter (Platform, XAuthEventBus, listeners)
                                                     │
                                                     ▼
-                                            :common XAuthCore ──gRPC──▶ xauthd
+                                            :common XAuthCore ──NDJSON-RPC──▶ xauthd
 ```
 
-Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Guava, Gson) under `com.chernegasergiy.xauth.libs`, so it does not clash with the server's own libraries.
+Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xauth.libs`, so it does not clash with the server's own libraries.
 
 > [!NOTE]
 > PowerNukkitX 3 renamed the `cn.nukkit` packages to `org.powernukkitx`, so Bedrock servers need the JAR that matches their server: `XAuth-Nukkit` for PowerNukkitX and `XAuth-Cloudburst` for Cloudburst Nukkit.
 
 ## Prerequisites
 
-1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/xauth-ecosystem/xauthd) with its `grpc_address`, templates, and database.
+1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/xauth-ecosystem/xauthd) with its `rpc_address`, templates, and database.
 2. **Java 17 or newer** for Paper/Spigot, **Java 21 or newer** for PowerNukkitX and Cloudburst Nukkit.
 3. **Paper/Spigot 1.20+**, **PowerNukkitX 3.x**, or **Cloudburst Nukkit**.
 
@@ -64,7 +64,7 @@ Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Gua
 3. Point `config.yml` at your `xauthd` instance:
    ```yaml
    xauthd:
-     grpc_address: "127.0.0.1:50051"
+     rpc_address: "127.0.0.1:50052"
      server_id: "java-1"
      tls_ca_cert: ""
      request_timeout_seconds: 5
@@ -72,8 +72,8 @@ Each JAR bundles gRPC (Netty shaded) and relocates `com.google.*` (Protobuf, Gua
      auto_login_enabled: true
      auto_complete_unhandled_steps: false
    ```
-4. Firewall `xauthd`'s gRPC port (`50051`) or bind it to a private network, so only trusted game servers can reach it.
-5. Start the server. The plugin opens the `ConnectServer` stream and sends `SERVER_START`.
+4. Firewall `xauthd`'s NDJSON-RPC port (`50052`) or bind it to a private network, so only trusted game servers can reach it.
+5. Start the server. The plugin opens the persistent NDJSON-RPC connection and sends `SERVER_START`.
 
 ## Configuration Split (`xauthd.toml` vs `config.yml`)
 
@@ -195,7 +195,7 @@ public void onFetchScopes(FetchScopesEvent event) {
 ./gradlew build
 ```
 
-The plugin JARs land in `paper/build/libs/`, `nukkit/build/libs/`, and `cloudburst/build/libs/`. The build regenerates the gRPC stubs from `common/src/main/proto/xauth.proto`; when the protocol changes in `xauthd`, copy the new proto there.
+The plugin JARs land in `paper/build/libs/`, `nukkit/build/libs/`, and `cloudburst/build/libs/`.
 
 ## End-to-End Tests
 
@@ -222,7 +222,7 @@ MINECRAFT_VERSION=1.21.11 \
 npm test
 ```
 
-The tests use ports `25565`, `50051`, and `8080`. Server and `xauthd` logs stay in `e2e/work/`.
+The tests use ports `25565`, `50052`, and `8080`. Server and `xauthd` logs stay in `e2e/work/`.
 
 ## Contributing
 

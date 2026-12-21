@@ -4,7 +4,7 @@ version: "${version}"
 api: ["3.0.0"]
 load: POSTWORLD
 authors: [ChernegaSergiy, Luthfi]
-description: "PowerNukkitX authentication plugin powered by the centralized xauthd gRPC daemon."
+description: "PowerNukkitX authentication plugin powered by the centralized xauthd daemon."
 website: https://github.com/xauth-ecosystem/xauth-java
 
 commands:

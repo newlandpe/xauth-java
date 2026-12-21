@@ -3,7 +3,7 @@ version: '${version}'
 main: com.chernegasergiy.xauth.paper.XAuthPaperPlugin
 api-version: '1.20'
 authors: [ChernegaSergiy, Luthfi]
-description: "Paper/Spigot authentication plugin powered by the centralized xauthd gRPC daemon."
+description: "Paper/Spigot authentication plugin powered by the centralized xauthd daemon."
 website: https://github.com/xauth-ecosystem/xauth-java
 
 commands:

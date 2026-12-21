@@ -4,7 +4,7 @@ version: "${version}"
 api: ["1.1.0"]
 load: POSTWORLD
 authors: [ChernegaSergiy, Luthfi]
-description: "Cloudburst Nukkit authentication plugin powered by the centralized xauthd gRPC daemon."
+description: "Cloudburst Nukkit authentication plugin powered by the centralized xauthd daemon."
 website: https://github.com/xauth-ecosystem/xauth-java
 
 commands:
