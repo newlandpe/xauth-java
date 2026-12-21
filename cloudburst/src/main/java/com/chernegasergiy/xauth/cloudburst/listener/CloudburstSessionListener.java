@@ -1,6 +1,7 @@
 package com.chernegasergiy.xauth.cloudburst.listener;
 
 import com.chernegasergiy.xauth.common.XAuthCore;
+import com.chernegasergiy.xauth.common.proxy.WaterdogSupport;
 import com.chernegasergiy.xauth.cloudburst.CloudburstPlayer;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.EventPriority;
@@ -29,7 +30,15 @@ public final class CloudburstSessionListener implements Listener {
         if (event.getLoginResult() != PlayerAsyncPreLoginEvent.LoginResult.SUCCESS) {
             return;
         }
-        String kickMessage = core.geoIp().check(event.getAddress());
+        String waterdogIp = CloudburstPlayer.waterdogClaim(event.getChainData(), WaterdogSupport.CLAIM_IP);
+        String waterdogXuid = CloudburstPlayer.waterdogClaim(event.getChainData(), WaterdogSupport.CLAIM_XUID);
+        String waterdogKick = core.checkWaterdogLogin(event.getAddress(), waterdogIp, waterdogXuid);
+        if (waterdogKick != null) {
+            event.disAllow(waterdogKick);
+            return;
+        }
+        String address = WaterdogSupport.resolveAddress(core.config(), event.getAddress(), waterdogIp);
+        String kickMessage = core.geoIp().check(address);
         if (kickMessage != null) {
             event.disAllow(kickMessage);
         }
@@ -37,7 +46,7 @@ public final class CloudburstSessionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLogin(PlayerLoginEvent event) {
-        String address = new CloudburstPlayer(event.getPlayer()).getAddress();
+        String address = core.resolveAddress(new CloudburstPlayer(event.getPlayer()));
         if (core.isIpLimitExceeded(address)) {
             event.setKickMessage(core.translator().translateDefault("messages.ip_join_limit_exceeded"));
             event.setCancelled(true);
