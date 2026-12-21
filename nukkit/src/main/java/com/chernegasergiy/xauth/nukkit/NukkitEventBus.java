@@ -18,6 +18,7 @@ import org.powernukkitx.event.Event;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Fires the shared XAuth lifecycle as PowerNukkitX events.
@@ -56,8 +57,11 @@ final class NukkitEventBus implements XAuthEventBus {
     }
 
     @Override
-    public Map<String, Object> callFetchScopes(PlatformPlayer player, String requestId, List<String> scopes) {
-        return call(new FetchScopesEvent(nukkit(player), requestId, scopes)).getResolvedData();
+    public CompletableFuture<Map<String, Object>> callFetchScopes(
+            String username, PlatformPlayer player, String requestId, List<String> scopes) {
+        FetchScopesEvent event = call(new FetchScopesEvent(
+                username, player != null ? nukkit(player) : null, requestId, scopes));
+        return XAuthEventBus.resolveScopes(event.getResolvedData(), event.getAsyncResolvers());
     }
 
     private static Player nukkit(PlatformPlayer player) {

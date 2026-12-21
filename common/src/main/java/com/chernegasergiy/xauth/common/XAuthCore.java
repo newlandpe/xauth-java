@@ -15,6 +15,7 @@ import com.chernegasergiy.xauth.common.i18n.Translator;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
 import com.chernegasergiy.xauth.common.session.SessionTokenStore;
+import com.chernegasergiy.xauth.common.daemon.protocol.CommandType;
 import com.chernegasergiy.xauth.common.daemon.protocol.CoreCommand;
 import com.chernegasergiy.xauth.common.daemon.protocol.EventType;
 import com.google.gson.Gson;
@@ -151,33 +152,39 @@ public final class XAuthCore {
 
     private void handleCoreCommand(CoreCommand command) {
         PlatformPlayer player = platform.getPlayerExact(command.targetUsername());
-        if (player == null || !player.isOnline()) {
+        PlatformPlayer onlinePlayer = (player != null && player.isOnline()) ? player : null;
+        String payload = command.payload();
+
+        if (command.type() == CommandType.FETCH_SCOPES) {
+            handleFetchScopes(command.targetUsername(), onlinePlayer, payload);
             return;
         }
-        String payload = command.payload();
+
+        if (onlinePlayer == null) {
+            return;
+        }
         switch (command.type()) {
-            case KICK_PLAYER -> player.kick(payload.isEmpty() ? "Disconnected by xauthd." : payload);
+            case KICK_PLAYER -> onlinePlayer.kick(payload.isEmpty() ? "Disconnected by xauthd." : payload);
             case SEND_MESSAGE -> {
                 if (!payload.isEmpty()) {
-                    player.sendMessage(payload);
+                    onlinePlayer.sendMessage(payload);
                 }
             }
             case REQUIRE_REAUTH -> {
-                auth.deauthenticate(player);
-                sessionTokens.remove(player.getName());
+                auth.deauthenticate(onlinePlayer);
+                sessionTokens.remove(onlinePlayer.getName());
                 if (!payload.isEmpty()) {
-                    player.sendMessage("§e" + payload);
+                    onlinePlayer.sendMessage("§e" + payload);
                 }
-                flow.startFlow(player);
+                flow.startFlow(onlinePlayer);
             }
-            case FETCH_SCOPES -> handleFetchScopes(player, payload);
-            case FORCE_STATE_SYNC -> platform.log(Level.FINE, "Received FORCE_STATE_SYNC for " + player.getName() + ".");
+            case FORCE_STATE_SYNC -> platform.log(Level.FINE, "Received FORCE_STATE_SYNC for " + onlinePlayer.getName() + ".");
             default -> {
             }
         }
     }
 
-    private void handleFetchScopes(PlatformPlayer player, String payload) {
+    private void handleFetchScopes(String username, PlatformPlayer player, String payload) {
         String requestId;
         List<String> scopes = new ArrayList<>();
         try {
@@ -195,14 +202,16 @@ public final class XAuthCore {
             return;
         }
 
-        Map<String, Object> data = platform.events().callFetchScopes(player, requestId, List.copyOf(scopes));
-        if (data.isEmpty()) {
-            return;
-        }
-        JsonObject response = new JsonObject();
-        response.addProperty("request_id", requestId);
-        response.add("data", GSON.toJsonTree(data));
-        stream.send(EventType.SCOPE_DATA_RESPONSE, player.getName(), "", response.toString());
+        platform.events().callFetchScopes(username, player, requestId, List.copyOf(scopes))
+                .thenAccept(data -> {
+                    if (data.isEmpty()) {
+                        return;
+                    }
+                    JsonObject response = new JsonObject();
+                    response.addProperty("request_id", requestId);
+                    response.add("data", GSON.toJsonTree(data));
+                    stream.send(EventType.SCOPE_DATA_RESPONSE, username, "", response.toString());
+                });
     }
 
     public Platform platform() {
