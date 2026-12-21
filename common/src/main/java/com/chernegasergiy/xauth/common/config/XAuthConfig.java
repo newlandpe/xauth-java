@@ -33,7 +33,10 @@ public record XAuthConfig(
         Map<String, String> geoipForceResolveHosts,
         String geoipCustomCaBundle,
         Map<ActionType, Boolean> allowedActions,
-        List<String> allowedCommands
+        List<String> allowedCommands,
+        boolean waterdogFixEnabled,
+        boolean waterdogForcePlayers,
+        String waterdogBindAddress
 ) {
 
     public static XAuthConfig load(ConfigSource config) {
@@ -70,7 +73,10 @@ public record XAuthConfig(
                 Map.copyOf(config.getStringMap("geoip.network.force-resolve-hosts")),
                 config.getString("geoip.network.custom-ca-bundle", ""),
                 Map.copyOf(allowedActions),
-                allowedCommands
+                allowedCommands,
+                config.getBoolean("waterdog-fix.enabled", false),
+                config.getBoolean("waterdog-fix.force-players-to-waterdog", false),
+                config.getString("waterdog-fix.waterdog-bind-address", "127.0.0.1")
         );
     }
 
