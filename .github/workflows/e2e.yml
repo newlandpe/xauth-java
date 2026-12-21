@@ -37,9 +37,6 @@ jobs:
       - name: Build Paper JAR
         run: ./gradlew :paper:build --no-daemon
 
-      - name: Install protoc
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
-
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 

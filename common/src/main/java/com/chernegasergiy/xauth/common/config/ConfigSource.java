@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Read access to a platform's YAML configuration by dotted path, such as {@code "xauthd.grpc_address"}.
+ * Read access to a platform's YAML configuration by dotted path, such as {@code "xauthd.rpc_address"}.
  * Bukkit's {@code FileConfiguration::get} and Nukkit's {@code Config::get} both fit this interface.
  * {@link #getStringMap(String)} needs a section as a {@link Map} with full keys, which Nukkit returns and Paper converts.
  */
