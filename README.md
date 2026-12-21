@@ -121,7 +121,7 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
 External plugins can access the public API facade through the active plugin instance:
 
 ```java
-import com.chernegasergiy.xauth.common.api.XAuthAPI;
+import com.chernegasergiy.xauth.common.XAuthAPI;
 
 // Paper / Spigot
 XAuthAPI api = com.chernegasergiy.xauth.paper.XAuthPaperPlugin.getInstance().getApi();
