@@ -3,12 +3,16 @@ gson = "2.15.0"
 spigot = "1.20.4-R0.1-SNAPSHOT"
 powernukkitx = "3.0.8-SNAPSHOT"
 nukkit = "1.0-SNAPSHOT"
+junit = "5.12.2"
+junit-platform = "1.12.2"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 spigot-api = { module = "org.spigotmc:spigot-api", version.ref = "spigot" }
 powernukkitx = { module = "org.powernukkitx:server", version.ref = "powernukkitx" }
 nukkit = { module = "cn.nukkit:nukkit", version.ref = "nukkit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
