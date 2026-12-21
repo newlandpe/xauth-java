@@ -107,5 +107,13 @@ visibility:
   # Hide other players from unauthenticated players.
   hide_others_from_unauthenticated: true
 
+# WaterdogPE proxy support (PowerNukkitX and Cloudburst Nukkit only)
+waterdog-fix:
+  enabled: false
+  # If true, players not arriving from waterdog-bind-address with Waterdog_IP/Waterdog_XUID claims are kicked.
+  force-players-to-waterdog: false
+  # The IP address or hostname that WaterdogPE connects from.
+  waterdog-bind-address: "127.0.0.1"
+
 # Do not change this
 config-version: 2.0
