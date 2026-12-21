@@ -77,7 +77,7 @@ public final class XAuthCore {
     }
 
     /**
-     * Reloads {@code config.yml}. The xauthd address, server ID, and TLS settings apply after a restart.
+     * Reloads {@code config.yml}. The xauthd address, server ID, RPC secret, and TLS settings apply after a restart.
      */
     public void reload() {
         config = XAuthConfig.load(platform.reloadConfig());

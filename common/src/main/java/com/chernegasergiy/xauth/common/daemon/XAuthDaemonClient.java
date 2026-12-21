@@ -270,7 +270,13 @@ public final class XAuthDaemonClient implements AutoCloseable {
             this.writer = newWriter;
         }
 
-        sendEvent(EventType.SERVER_START, "", "", "");
+        String startPayload = "";
+        if (!config.rpcSecret().isEmpty()) {
+            JsonObject auth = new JsonObject();
+            auth.addProperty("secret", config.rpcSecret());
+            startPayload = GSON.toJson(auth);
+        }
+        sendEvent(EventType.SERVER_START, "", "", startPayload);
 
         String line;
         while (running && (line = reader.readLine()) != null) {

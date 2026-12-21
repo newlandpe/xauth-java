@@ -13,6 +13,7 @@ import java.util.Map;
 public record XAuthConfig(
         String rpcAddress,
         String serverId,
+        String rpcSecret,
         String tlsCaCert,
         int requestTimeoutSeconds,
         int reconnectIntervalSeconds,
@@ -53,6 +54,7 @@ public record XAuthConfig(
         return new XAuthConfig(
                 config.getString("xauthd.rpc_address", "127.0.0.1:50052"),
                 config.getString("xauthd.server_id", "java-1"),
+                config.getString("xauthd.rpc_secret", ""),
                 config.getString("xauthd.tls_ca_cert", ""),
                 config.getInt("xauthd.request_timeout_seconds", 5),
                 config.getInt("xauthd.reconnect_interval_seconds", 5),
