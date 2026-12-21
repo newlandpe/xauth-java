@@ -213,12 +213,9 @@ public final class XAuthCore {
 
         platform.events().callFetchScopes(username, player, requestId, List.copyOf(scopes))
                 .thenAccept(data -> {
-                    if (data.isEmpty()) {
-                        return;
-                    }
                     JsonObject response = new JsonObject();
                     response.addProperty("request_id", requestId);
-                    response.add("data", GSON.toJsonTree(data));
+                    response.add("data", GSON.toJsonTree(data != null ? data : Map.of()));
                     stream.send(EventType.SCOPE_DATA_RESPONSE, username, "", response.toString());
                 });
     }
