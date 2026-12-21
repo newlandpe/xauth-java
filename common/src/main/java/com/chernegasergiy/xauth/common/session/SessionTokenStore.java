@@ -12,8 +12,12 @@ import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -26,6 +30,10 @@ public final class SessionTokenStore {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type TOKENS_TYPE = new TypeToken<Map<String, String>>() {}.getType();
+    private static final Set<PosixFilePermission> OWNER_ONLY = EnumSet.of(
+            PosixFilePermission.OWNER_READ,
+            PosixFilePermission.OWNER_WRITE
+    );
 
     private final Path file;
     private final Platform platform;
@@ -57,6 +65,7 @@ public final class SessionTokenStore {
         if (!Files.isRegularFile(file)) {
             return;
         }
+        restrictPermissions(file);
         try (Reader reader = Files.newBufferedReader(file)) {
             Map<String, String> data = GSON.fromJson(reader, TOKENS_TYPE);
             if (data != null) {
@@ -75,10 +84,28 @@ public final class SessionTokenStore {
         try {
             Files.createDirectories(file.getParent());
             Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(temporary, GSON.toJson(new TreeMap<>(tokens)));
+            writeRestricted(temporary, GSON.toJson(new TreeMap<>(tokens)));
             Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            restrictPermissions(file);
         } catch (IOException e) {
             platform.log(Level.SEVERE, "Failed to write sessions.json: " + e.getMessage());
+        }
+    }
+
+    private static void writeRestricted(Path target, String content) throws IOException {
+        try {
+            Files.deleteIfExists(target);
+            Files.createFile(target, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+            Files.writeString(target, content);
+        } catch (UnsupportedOperationException e) {
+            Files.writeString(target, content);
+        }
+    }
+
+    private static void restrictPermissions(Path target) {
+        try {
+            Files.setPosixFilePermissions(target, OWNER_ONLY);
+        } catch (UnsupportedOperationException | IOException ignored) {
         }
     }
 
