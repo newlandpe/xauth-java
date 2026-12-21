@@ -165,7 +165,7 @@ Add `depend: [XAuth]` (or `softdepend`) to your `plugin.yml` so XAuth enables fi
 
 ### Events
 
-All adapters fire the same events: as Bukkit events in `com.chernegasergiy.xauth.paper.event`, as PowerNukkitX events in `com.chernegasergiy.xauth.nukkit.event`, and as Cloudburst Nukkit events in `com.chernegasergiy.xauth.cloudburst.event`. Every event has `getPlayer()`.
+All adapters fire the same events: as Bukkit events in `com.chernegasergiy.xauth.paper.event`, as PowerNukkitX events in `com.chernegasergiy.xauth.nukkit.event`, and as Cloudburst Nukkit events in `com.chernegasergiy.xauth.cloudburst.event`. Every player lifecycle event has `getPlayer()`; `FetchScopesEvent` fires for offline players as well, so it always provides `getUsername()` and a nullable `getPlayer()`.
 
 | Event | Cancellable | When and what |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ All adapters fire the same events: as Bukkit events in `com.chernegasergiy.xauth
 | `PlayerAuthenticationFailedEvent` | No | After a failed step. `getFailedAttempts()` counts failures in the current flow. |
 | `PlayerDeauthenticateEvent` | No | On `/logout`, `/xauth status end`, or disconnect. `isQuit()` tells them apart. |
 | `PlayerAuthActionEvent` | Yes | An unauthenticated player tries an action that `config.yml` allows: cancelling blocks it. For `COMMAND`, it fires for commands outside `allowed_commands`, and cancelling lets the command run. `getActionType()`. |
-| `FetchScopesEvent` | No | `xauthd` needs custom OAuth2 scopes (`FETCH_SCOPES`). Fill them with `setScopeValue(scope, value)`; XAuth answers with `SCOPE_DATA_RESPONSE`. |
+| `FetchScopesEvent` | No | `xauthd` needs custom OAuth2 scopes (`FETCH_SCOPES`) for an online or offline player (`getUsername()`, nullable `getPlayer()`). Fill them via `setScopeValue(scope, value)` or `setScopeValueAsync(scope, future)` (2.5s timeout); XAuth answers with `SCOPE_DATA_RESPONSE`. |
 
 On Paper, `PlayerAuthActionEvent` for chat fires asynchronously, like the chat event itself.
 
@@ -183,8 +183,12 @@ On Paper, `PlayerAuthActionEvent` for chat fires asynchronously, like the chat e
 // Paper example
 @EventHandler
 public void onFetchScopes(FetchScopesEvent event) {
+    String username = event.getUsername();
     if (event.hasRequestedScope("economy:balance")) {
-        event.setScopeValue("economy:balance", 1500.50);
+        event.setScopeValueAsync("economy:balance", database.loadBalanceAsync(username));
+    }
+    if (event.hasRequestedScope("guilds:name")) {
+        event.setScopeValue("guilds:name", "Warriors");
     }
 }
 ```
