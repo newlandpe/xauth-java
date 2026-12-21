@@ -23,6 +23,7 @@ Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and
 - **Player Protection & Restrictions:** Hides an unauthenticated player's inventory, forces survival mode, teleports them to a safe spot, hides them from other players, and blocks configurable actions until login completes.
 - **GeoIP Protection:** Blocks or allows players by country with an ip-api.com lookup, and can block connections from local networks.
 - **Bedrock Forms:** On PowerNukkitX and Cloudburst Nukkit, players can log in, register, and enter TOTP codes in forms instead of commands.
+- **WaterdogPE Proxy Support:** Resolves real player IP addresses from `Waterdog_IP`/`Waterdog_XUID` JWT claims on PowerNukkitX and Cloudburst Nukkit, with optional enforcement against direct connections bypassing the proxy.
 - **Admin Controls:** `/xauth` commands for account lookup, forced password changes, online session management, and configuration reload.
 - **Multi-language Support:** Messages follow each player's client language (`en_US`, `uk_UA`, `id_ID`).
 
@@ -80,7 +81,7 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
 | Responsibility | Where to Configure |
 | --- | --- |
 | Database, password hashing, rate limiting, TOTP requirement, `register_chain` / `login_chain`, session IP check | `xauthd.toml` |
-| `xauthd` endpoint and `server_id`, auto-login, login timeout, titles, forms, restrictions, safe teleport, visibility, IP join limit, GeoIP | `plugins/XAuth/config.yml` |
+| `xauthd` endpoint and `server_id`, auto-login, login timeout, titles, forms, restrictions, safe teleport, visibility, IP join limit, GeoIP, WaterdogPE (`waterdog-fix`) | `plugins/XAuth/config.yml` |
 
 `/xauth reload` rereads `config.yml`. Changes to the `xauthd` connection settings apply after a server restart.
 
@@ -92,6 +93,7 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
 | `protection.apply_blindness` | Supported | Ignored | Ignored |
 | `restrictions.allow_inventory_transaction` | Inventory clicks | Item stack requests | Inventory transactions |
 | `forms` | Ignored | Supported | Supported |
+| `waterdog-fix` | Ignored | Supported | Supported |
 | `geoip` | Blocks before login | Kicks after the lookup finishes | Blocks before login |
 
 ## Commands & Permissions
