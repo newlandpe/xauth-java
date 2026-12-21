@@ -1,7 +1,7 @@
 package com.chernegasergiy.xauth.nukkit;
 
 import com.chernegasergiy.xauth.common.XAuthCore;
-import com.chernegasergiy.xauth.common.api.XAuthAPI;
+import com.chernegasergiy.xauth.common.XAuthAPI;
 import com.chernegasergiy.xauth.common.platform.PlatformSender;
 import com.chernegasergiy.xauth.nukkit.listener.NukkitActionListener;
 import com.chernegasergiy.xauth.nukkit.listener.NukkitSessionListener;

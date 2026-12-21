@@ -1,6 +1,5 @@
 package com.chernegasergiy.xauth.common;
 
-import com.chernegasergiy.xauth.common.api.XAuthAPI;
 import com.chernegasergiy.xauth.common.auth.ActionType;
 import com.chernegasergiy.xauth.common.auth.AuthenticationFlowManager;
 import com.chernegasergiy.xauth.common.auth.AuthenticationService;
