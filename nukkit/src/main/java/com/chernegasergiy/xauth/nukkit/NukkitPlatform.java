@@ -29,12 +29,7 @@ final class NukkitPlatform implements Platform {
         this.plugin = plugin;
         this.protector = new NukkitPlayerProtector(plugin);
         this.mainThread = task -> {
-            if (!plugin.isEnabled()) {
-                return;
-            }
-            if (plugin.getServer().isPrimaryThread()) {
-                task.run();
-            } else {
+            if (plugin.isEnabled()) {
                 plugin.getServer().getScheduler().scheduleTask(plugin, task);
             }
         };

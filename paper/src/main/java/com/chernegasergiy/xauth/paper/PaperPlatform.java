@@ -32,12 +32,7 @@ final class PaperPlatform implements Platform {
         this.plugin = plugin;
         this.protector = new PaperPlayerProtector(plugin);
         this.mainThread = task -> {
-            if (!plugin.isEnabled()) {
-                return;
-            }
-            if (Bukkit.isPrimaryThread()) {
-                task.run();
-            } else {
+            if (plugin.isEnabled()) {
                 Bukkit.getScheduler().runTask(plugin, task);
             }
         };
