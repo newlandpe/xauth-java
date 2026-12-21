@@ -20,10 +20,6 @@ tasks.shadowJar {
     archiveBaseName = "XAuth-Paper"
     archiveClassifier = ""
     relocate("com.google", "com.chernegasergiy.xauth.libs.google")
-    filesMatching("META-INF/services/**") {
-        duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
-    mergeServiceFiles()
 }
 
 tasks.build {
