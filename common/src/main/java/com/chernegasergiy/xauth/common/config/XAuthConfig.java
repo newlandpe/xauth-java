@@ -47,16 +47,8 @@ public record XAuthConfig(
                 .map(command -> command.toLowerCase(Locale.ROOT))
                 .toList();
 
-        String rpcAddress = config.getString("xauthd.rpc_address", "");
-        if (rpcAddress.isEmpty()) {
-            rpcAddress = config.getString("xauthd.grpc_address", "");
-        }
-        if (rpcAddress.isEmpty()) {
-            rpcAddress = "127.0.0.1:50052";
-        }
-
         return new XAuthConfig(
-                rpcAddress,
+                config.getString("xauthd.rpc_address", "127.0.0.1:50052"),
                 config.getString("xauthd.server_id", "java-1"),
                 config.getString("xauthd.tls_ca_cert", ""),
                 config.getInt("xauthd.request_timeout_seconds", 5),
