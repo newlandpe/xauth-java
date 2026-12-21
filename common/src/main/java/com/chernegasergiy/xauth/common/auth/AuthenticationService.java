@@ -25,8 +25,12 @@ public final class AuthenticationService {
         this.core = core;
     }
 
+    public boolean isAuthenticated(String username) {
+        return authenticated.contains(key(username));
+    }
+
     public boolean isAuthenticated(PlatformPlayer player) {
-        return authenticated.contains(key(player.getName()));
+        return isAuthenticated(player.getName());
     }
 
     /**

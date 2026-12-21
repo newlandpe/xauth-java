@@ -1,6 +1,7 @@
 package com.chernegasergiy.xauth.nukkit;
 
 import com.chernegasergiy.xauth.common.XAuthCore;
+import com.chernegasergiy.xauth.common.api.XAuthAPI;
 import com.chernegasergiy.xauth.common.platform.PlatformSender;
 import com.chernegasergiy.xauth.nukkit.listener.NukkitActionListener;
 import com.chernegasergiy.xauth.nukkit.listener.NukkitSessionListener;
@@ -16,6 +17,8 @@ import java.io.IOException;
  */
 public final class XAuthNukkitPlugin extends PluginBase {
 
+    private static volatile XAuthNukkitPlugin instance;
+
     private XAuthCore core;
 
     @Override
@@ -28,6 +31,7 @@ public final class XAuthNukkitPlugin extends PluginBase {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        instance = this;
         core.start();
 
         getServer().getPluginManager().registerEvents(new NukkitSessionListener(core), this);
@@ -40,6 +44,7 @@ public final class XAuthNukkitPlugin extends PluginBase {
 
     @Override
     public void onDisable() {
+        instance = null;
         if (core == null) {
             return;
         }
@@ -57,6 +62,20 @@ public final class XAuthNukkitPlugin extends PluginBase {
         }
         PlatformSender platformSender = sender instanceof Player player ? new NukkitPlayer(player) : new NukkitSender(sender);
         return core.commands().dispatch(platformSender, command.getName(), args);
+    }
+
+    /**
+     * @return the active plugin instance, or {@code null} while disabled.
+     */
+    public static XAuthNukkitPlugin getInstance() {
+        return instance;
+    }
+
+    /**
+     * @return the public XAuth API facade, or {@code null} while disabled.
+     */
+    public XAuthAPI getApi() {
+        return core != null ? core.api() : null;
     }
 
     /**

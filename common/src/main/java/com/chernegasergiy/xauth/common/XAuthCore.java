@@ -1,5 +1,6 @@
 package com.chernegasergiy.xauth.common;
 
+import com.chernegasergiy.xauth.common.api.XAuthAPI;
 import com.chernegasergiy.xauth.common.auth.ActionType;
 import com.chernegasergiy.xauth.common.auth.AuthenticationFlowManager;
 import com.chernegasergiy.xauth.common.auth.AuthenticationService;
@@ -47,6 +48,7 @@ public final class XAuthCore {
     private final KickTimer kickTimer;
     private final AuthenticationService auth;
     private final AuthenticationFlowManager flow;
+    private final XAuthAPI api;
     private final FormManager forms;
     private final XAuthCommands commands;
     private final GeoIpFilter geoIp;
@@ -61,6 +63,7 @@ public final class XAuthCore {
         this.kickTimer = new KickTimer(this);
         this.auth = new AuthenticationService(this);
         this.flow = new AuthenticationFlowManager(this);
+        this.api = new XAuthAPI(this.auth, this.flow);
         this.forms = new FormManager(this);
         this.commands = new XAuthCommands(this);
         this.geoIp = new GeoIpFilter(this);
@@ -250,6 +253,10 @@ public final class XAuthCore {
 
     public AuthenticationFlowManager flow() {
         return flow;
+    }
+
+    public XAuthAPI api() {
+        return api;
     }
 
     public FormManager forms() {

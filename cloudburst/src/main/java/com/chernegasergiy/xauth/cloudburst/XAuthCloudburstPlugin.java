@@ -1,6 +1,7 @@
 package com.chernegasergiy.xauth.cloudburst;
 
 import com.chernegasergiy.xauth.common.XAuthCore;
+import com.chernegasergiy.xauth.common.api.XAuthAPI;
 import com.chernegasergiy.xauth.common.platform.PlatformSender;
 import com.chernegasergiy.xauth.cloudburst.listener.CloudburstActionListener;
 import com.chernegasergiy.xauth.cloudburst.listener.CloudburstSessionListener;
@@ -16,6 +17,8 @@ import java.io.IOException;
  */
 public final class XAuthCloudburstPlugin extends PluginBase {
 
+    private static volatile XAuthCloudburstPlugin instance;
+
     private XAuthCore core;
 
     @Override
@@ -28,6 +31,7 @@ public final class XAuthCloudburstPlugin extends PluginBase {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        instance = this;
         core.start();
 
         getServer().getPluginManager().registerEvents(new CloudburstSessionListener(core), this);
@@ -40,6 +44,7 @@ public final class XAuthCloudburstPlugin extends PluginBase {
 
     @Override
     public void onDisable() {
+        instance = null;
         if (core == null) {
             return;
         }
@@ -57,6 +62,20 @@ public final class XAuthCloudburstPlugin extends PluginBase {
         }
         PlatformSender platformSender = sender instanceof Player player ? new CloudburstPlayer(player) : new CloudburstSender(sender);
         return core.commands().dispatch(platformSender, command.getName(), args);
+    }
+
+    /**
+     * @return the active plugin instance, or {@code null} while disabled.
+     */
+    public static XAuthCloudburstPlugin getInstance() {
+        return instance;
+    }
+
+    /**
+     * @return the public XAuth API facade, or {@code null} while disabled.
+     */
+    public XAuthAPI getApi() {
+        return core != null ? core.api() : null;
     }
 
     /**

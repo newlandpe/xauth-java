@@ -1,6 +1,7 @@
 package com.chernegasergiy.xauth.paper;
 
 import com.chernegasergiy.xauth.common.XAuthCore;
+import com.chernegasergiy.xauth.common.api.XAuthAPI;
 import com.chernegasergiy.xauth.common.platform.PlatformSender;
 import com.chernegasergiy.xauth.paper.listener.PaperActionListener;
 import com.chernegasergiy.xauth.paper.listener.PaperSessionListener;
@@ -17,6 +18,8 @@ import java.util.logging.Level;
  */
 public final class XAuthPaperPlugin extends JavaPlugin {
 
+    private static volatile XAuthPaperPlugin instance;
+
     private XAuthCore core;
 
     @Override
@@ -29,6 +32,7 @@ public final class XAuthPaperPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        instance = this;
         core.start();
 
         getServer().getPluginManager().registerEvents(new PaperSessionListener(core), this);
@@ -41,6 +45,7 @@ public final class XAuthPaperPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        instance = null;
         if (core == null) {
             return;
         }
@@ -58,6 +63,20 @@ public final class XAuthPaperPlugin extends JavaPlugin {
         }
         PlatformSender platformSender = sender instanceof Player player ? new PaperPlayer(player) : new PaperSender(sender);
         return core.commands().dispatch(platformSender, command.getName(), args);
+    }
+
+    /**
+     * @return the active plugin instance, or {@code null} while disabled.
+     */
+    public static XAuthPaperPlugin getInstance() {
+        return instance;
+    }
+
+    /**
+     * @return the public XAuth API facade, or {@code null} while disabled.
+     */
+    public XAuthAPI getApi() {
+        return core != null ? core.api() : null;
     }
 
     /**
