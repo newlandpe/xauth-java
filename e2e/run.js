@@ -14,7 +14,7 @@ const path = require('path')
 const { waitFor } = require('./harness')
 const scenarios = require('./scenarios')
 
-const XAUTHD_PORT = 50051
+const XAUTHD_PORT = 50052
 const WORK = path.join(__dirname, 'work')
 
 function requireEnv(name) {
@@ -90,11 +90,11 @@ async function main() {
 
   let xauthd
   const waitForStream = () => waitFor(
-    () => xauthd.assertRunning() || xauthd.output.includes('Registered streaming channel for server: java-1'),
+    () => xauthd.assertRunning() || xauthd.output.includes('Registered NDJSON-RPC streaming channel for server: java-1'),
     30000, 'the plugin to register its command stream with xauthd',
   )
   const startXauthd = async () => {
-    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir, { ...process.env, RUST_LOG: 'warn,xauth_core::transport::grpc::streaming=info' })
+    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir, { ...process.env, RUST_LOG: 'warn,xauth_core::transport::rpc=info' })
     await waitFor(() => xauthd.assertRunning() || portOpen(XAUTHD_PORT), 120000, 'xauthd to listen')
   }
   const stopXauthd = () => stop(xauthd, () => xauthd.kill('SIGTERM'))
