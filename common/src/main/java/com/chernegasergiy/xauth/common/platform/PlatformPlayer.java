@@ -12,6 +12,14 @@ public interface PlatformPlayer extends PlatformSender {
      */
     String getAddress();
 
+    default String getWaterdogIp() {
+        return null;
+    }
+
+    default String getWaterdogXuid() {
+        return null;
+    }
+
     boolean isOnline();
 
     void kick(String reason);

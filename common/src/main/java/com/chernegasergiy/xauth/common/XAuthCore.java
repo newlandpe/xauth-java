@@ -14,6 +14,7 @@ import com.chernegasergiy.xauth.common.geoip.GeoIpFilter;
 import com.chernegasergiy.xauth.common.i18n.Translator;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
+import com.chernegasergiy.xauth.common.proxy.WaterdogSupport;
 import com.chernegasergiy.xauth.common.session.SessionTokenStore;
 import com.chernegasergiy.xauth.common.daemon.protocol.CommandType;
 import com.chernegasergiy.xauth.common.daemon.protocol.CoreCommand;
@@ -86,19 +87,27 @@ public final class XAuthCore {
         }
     }
 
+    public String resolveAddress(PlatformPlayer player) {
+        return WaterdogSupport.resolveAddress(config, player.getAddress(), player.getWaterdogIp());
+    }
+
+    public String checkWaterdogLogin(String socketAddress, String waterdogIp, String waterdogXuid) {
+        return WaterdogSupport.checkLogin(config, translator, socketAddress, waterdogIp, waterdogXuid);
+    }
+
     public boolean isIpLimitExceeded(String ipAddress) {
         int limit = config.maxJoinsPerIp();
         if (limit <= 0) {
             return false;
         }
         long connections = platform.getOnlinePlayers().stream()
-                .filter(player -> player.getAddress().equals(ipAddress))
+                .filter(player -> resolveAddress(player).equals(ipAddress))
                 .count();
         return connections >= limit;
     }
 
     public void handleJoin(PlatformPlayer player) {
-        stream.send(EventType.PLAYER_JOIN, player.getName(), player.getAddress(), "");
+        stream.send(EventType.PLAYER_JOIN, player.getName(), resolveAddress(player), "");
         if (!auth.isAuthenticated(player)) {
             flow.startFlow(player);
         }

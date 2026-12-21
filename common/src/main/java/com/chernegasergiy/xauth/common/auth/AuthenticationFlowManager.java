@@ -66,7 +66,7 @@ public final class AuthenticationFlowManager {
             return;
         }
 
-        core.daemon().validateSession(cachedToken, player.getAddress()).whenCompleteAsync((response, error) -> {
+        core.daemon().validateSession(cachedToken, core.resolveAddress(player)).whenCompleteAsync((response, error) -> {
             if (!player.isOnline()) {
                 return;
             }
@@ -89,7 +89,7 @@ public final class AuthenticationFlowManager {
     }
 
     private void initFlow(PlatformPlayer player) {
-        core.daemon().processAuthStep(player.getName(), player.getAddress(), "init", "", "")
+        core.daemon().processAuthStep(player.getName(), core.resolveAddress(player), "init", "", "")
                 .whenCompleteAsync((result, error) -> {
                     if (!player.isOnline()) {
                         return;
@@ -119,7 +119,7 @@ public final class AuthenticationFlowManager {
         }
 
         return core.daemon()
-                .processAuthStep(player.getName(), player.getAddress(), stepType, inputData, context.getFlowToken())
+                .processAuthStep(player.getName(), core.resolveAddress(player), stepType, inputData, context.getFlowToken())
                 .handleAsync((result, error) -> {
                     if (error != null) {
                         Throwable cause = XAuthException.unwrap(error);
