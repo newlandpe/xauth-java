@@ -1,30 +1,30 @@
 package com.chernegasergiy.xauth.common.exception;
 
-import com.chernegasergiy.xauth.grpc.AuthErrorCode;
+import com.chernegasergiy.xauth.common.daemon.protocol.AuthErrorCode;
 
 /**
- * xauthd rejected an authentication step or the gRPC call failed with a non-retryable status.
+ * xauthd rejected an authentication step or the RPC call failed with a non-retryable status.
  */
 public class AuthStepException extends XAuthException {
 
     private static final int STATUS_PERMISSION_DENIED = 7;
     private static final int STATUS_RESOURCE_EXHAUSTED = 8;
 
-    private final int grpcStatusCode;
+    private final int statusCode;
     private final AuthErrorCode errorCode;
 
     public AuthStepException(String message) {
         this(message, 0, AuthErrorCode.AUTH_ERROR_NONE);
     }
 
-    public AuthStepException(String message, int grpcStatusCode, AuthErrorCode errorCode) {
+    public AuthStepException(String message, int statusCode, AuthErrorCode errorCode) {
         super(message);
-        this.grpcStatusCode = grpcStatusCode;
+        this.statusCode = statusCode;
         this.errorCode = errorCode;
     }
 
-    public int getGrpcStatusCode() {
-        return grpcStatusCode;
+    public int getStatusCode() {
+        return statusCode;
     }
 
     public AuthErrorCode getErrorCode() {
@@ -37,7 +37,7 @@ public class AuthStepException extends XAuthException {
     public boolean isFatal() {
         return switch (errorCode) {
             case AUTH_ERROR_ACCOUNT_LOCKED, AUTH_ERROR_RATE_LIMITED_IP, AUTH_ERROR_RATE_LIMITED_USERNAME -> true;
-            default -> grpcStatusCode == STATUS_PERMISSION_DENIED || grpcStatusCode == STATUS_RESOURCE_EXHAUSTED;
+            default -> statusCode == STATUS_PERMISSION_DENIED || statusCode == STATUS_RESOURCE_EXHAUSTED;
         };
     }
 }

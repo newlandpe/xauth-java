@@ -15,8 +15,8 @@ import com.chernegasergiy.xauth.common.i18n.Translator;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
 import com.chernegasergiy.xauth.common.session.SessionTokenStore;
-import com.chernegasergiy.xauth.grpc.CoreCommand;
-import com.chernegasergiy.xauth.grpc.PluginEvent;
+import com.chernegasergiy.xauth.common.daemon.protocol.CoreCommand;
+import com.chernegasergiy.xauth.common.daemon.protocol.EventType;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -54,7 +54,7 @@ public final class XAuthCore {
         this.platform = platform;
         this.config = XAuthConfig.load(configSource);
         this.translator = new Translator(config.language());
-        this.daemon = new XAuthDaemonClient(config);
+        this.daemon = new XAuthDaemonClient(config, platform::log);
         this.sessionTokens = new SessionTokenStore(platform.dataFolder().resolve("sessions.json"), platform);
         this.kickTimer = new KickTimer(this);
         this.auth = new AuthenticationService(this);
@@ -97,7 +97,7 @@ public final class XAuthCore {
     }
 
     public void handleJoin(PlatformPlayer player) {
-        stream.send(PluginEvent.EventType.PLAYER_JOIN, player.getName(), player.getAddress(), "");
+        stream.send(EventType.PLAYER_JOIN, player.getName(), player.getAddress(), "");
         if (!auth.isAuthenticated(player)) {
             flow.startFlow(player);
         }
@@ -106,7 +106,7 @@ public final class XAuthCore {
     public void handleQuit(PlatformPlayer player) {
         flow.clearFlow(player);
         auth.handleQuit(player);
-        stream.send(PluginEvent.EventType.PLAYER_QUIT, player.getName(), "", "");
+        stream.send(EventType.PLAYER_QUIT, player.getName(), "", "");
     }
 
     /**
@@ -150,12 +150,12 @@ public final class XAuthCore {
     }
 
     private void handleCoreCommand(CoreCommand command) {
-        PlatformPlayer player = platform.getPlayerExact(command.getTargetUsername());
+        PlatformPlayer player = platform.getPlayerExact(command.targetUsername());
         if (player == null || !player.isOnline()) {
             return;
         }
-        String payload = command.getPayload();
-        switch (command.getType()) {
+        String payload = command.payload();
+        switch (command.type()) {
             case KICK_PLAYER -> player.kick(payload.isEmpty() ? "Disconnected by xauthd." : payload);
             case SEND_MESSAGE -> {
                 if (!payload.isEmpty()) {
@@ -196,10 +196,13 @@ public final class XAuthCore {
         }
 
         Map<String, Object> data = platform.events().callFetchScopes(player, requestId, List.copyOf(scopes));
+        if (data.isEmpty()) {
+            return;
+        }
         JsonObject response = new JsonObject();
         response.addProperty("request_id", requestId);
         response.add("data", GSON.toJsonTree(data));
-        stream.send(PluginEvent.EventType.SCOPE_DATA_RESPONSE, player.getName(), "", response.toString());
+        stream.send(EventType.SCOPE_DATA_RESPONSE, player.getName(), "", response.toString());
     }
 
     public Platform platform() {

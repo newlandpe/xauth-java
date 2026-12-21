@@ -11,7 +11,7 @@ import java.util.Map;
  * The platform-independent part of {@code config.yml}.
  */
 public record XAuthConfig(
-        String grpcAddress,
+        String rpcAddress,
         String serverId,
         String tlsCaCert,
         int requestTimeoutSeconds,
@@ -47,8 +47,16 @@ public record XAuthConfig(
                 .map(command -> command.toLowerCase(Locale.ROOT))
                 .toList();
 
+        String rpcAddress = config.getString("xauthd.rpc_address", "");
+        if (rpcAddress.isEmpty()) {
+            rpcAddress = config.getString("xauthd.grpc_address", "");
+        }
+        if (rpcAddress.isEmpty()) {
+            rpcAddress = "127.0.0.1:50052";
+        }
+
         return new XAuthConfig(
-                config.getString("xauthd.grpc_address", "127.0.0.1:50051"),
+                rpcAddress,
                 config.getString("xauthd.server_id", "java-1"),
                 config.getString("xauthd.tls_ca_cert", ""),
                 config.getInt("xauthd.request_timeout_seconds", 5),

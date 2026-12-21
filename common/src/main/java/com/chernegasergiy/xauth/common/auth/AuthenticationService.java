@@ -4,7 +4,7 @@ import com.chernegasergiy.xauth.common.XAuthCore;
 import com.chernegasergiy.xauth.common.exception.NotRegisteredException;
 import com.chernegasergiy.xauth.common.platform.Platform;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
-import com.chernegasergiy.xauth.grpc.PlayerInfoResponse;
+import com.chernegasergiy.xauth.common.daemon.protocol.PlayerInfoResponse;
 
 import java.util.Collections;
 import java.util.Locale;
@@ -99,7 +99,7 @@ public final class AuthenticationService {
     public CompletableFuture<Void> forcePasswordChange(String playerName) {
         return core.daemon().forcePasswordChange(playerName, core.config().forceChangeImmediate())
                 .thenAcceptAsync(response -> {
-                    if (!response.getSuccess()) {
+                    if (!response.success()) {
                         throw new NotRegisteredException(playerName);
                     }
                     core.sessionTokens().remove(playerName);

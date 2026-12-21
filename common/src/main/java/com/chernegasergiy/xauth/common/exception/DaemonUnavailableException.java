@@ -1,7 +1,7 @@
 package com.chernegasergiy.xauth.common.exception;
 
 /**
- * xauthd did not answer: the gRPC call ended with {@code UNAVAILABLE} or {@code DEADLINE_EXCEEDED}.
+ * xauthd did not answer: the connection is unavailable or the request timed out.
  */
 public class DaemonUnavailableException extends XAuthException {
 

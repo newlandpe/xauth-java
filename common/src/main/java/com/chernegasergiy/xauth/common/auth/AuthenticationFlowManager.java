@@ -5,7 +5,7 @@ import com.chernegasergiy.xauth.common.exception.AuthStepException;
 import com.chernegasergiy.xauth.common.exception.DaemonUnavailableException;
 import com.chernegasergiy.xauth.common.exception.XAuthException;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
-import com.chernegasergiy.xauth.grpc.AuthStepResponse;
+import com.chernegasergiy.xauth.common.daemon.protocol.AuthStepResponse;
 
 import java.util.Collections;
 import java.util.Locale;
@@ -70,7 +70,7 @@ public final class AuthenticationFlowManager {
             if (!player.isOnline()) {
                 return;
             }
-            if (error == null && response.getIsValid()) {
+            if (error == null && response.isValid()) {
                 AuthenticationContext context = getContext(player);
                 if (context != null) {
                     context.setLoginType(LoginType.AUTO);
@@ -98,10 +98,10 @@ public final class AuthenticationFlowManager {
                         handleDaemonError(player, XAuthException.unwrap(error));
                         return;
                     }
-                    if (!result.getSuccess()) {
+                    if (!result.success()) {
                         handleDaemonError(player, new AuthStepException(
-                                orDefault(result.getMessage(), "Authentication initialization failed."),
-                                0, result.getErrorCode()));
+                                orDefault(result.message(), "Authentication initialization failed."),
+                                0, result.errorCode()));
                         return;
                     }
                     handleStepResult(player, result);
@@ -131,13 +131,13 @@ public final class AuthenticationFlowManager {
                     if (!player.isOnline()) {
                         return null;
                     }
-                    if (!result.getFlowToken().isEmpty()) {
-                        context.setFlowToken(result.getFlowToken());
+                    if (!result.flowToken().isEmpty()) {
+                        context.setFlowToken(result.flowToken());
                     }
-                    if (!result.getSuccess()) {
+                    if (!result.success()) {
                         recordFailure(player, context);
                         throw new CompletionException(new AuthStepException(
-                                orDefault(result.getMessage(), "Authentication step failed."), 0, result.getErrorCode()));
+                                orDefault(result.message(), "Authentication step failed."), 0, result.errorCode()));
                     }
                     if ("register".equals(stepType)) {
                         context.setLoginType(LoginType.REGISTRATION);
@@ -177,18 +177,18 @@ public final class AuthenticationFlowManager {
         if (context == null) {
             return;
         }
-        if (!result.getFlowToken().isEmpty()) {
-            context.setFlowToken(result.getFlowToken());
+        if (!result.flowToken().isEmpty()) {
+            context.setFlowToken(result.flowToken());
         }
-        context.setCurrentAction(result.getNextAction());
-        context.setActionMessage(result.getMessage());
-        context.setActionPayload(result.getActionPayload());
+        context.setCurrentAction(result.nextAction());
+        context.setActionMessage(result.message());
+        context.setActionPayload(result.actionPayload());
 
-        if (ACTION_AUTHENTICATED.equals(result.getNextAction())) {
-            finalizeFlow(player, result.getSessionToken());
+        if (ACTION_AUTHENTICATED.equals(result.nextAction())) {
+            finalizeFlow(player, result.sessionToken());
             return;
         }
-        dispatchNextAction(player, result.getNextAction(), result.getMessage());
+        dispatchNextAction(player, result.nextAction(), result.message());
     }
 
     private void dispatchNextAction(PlatformPlayer player, String nextAction, String message) {

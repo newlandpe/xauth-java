@@ -9,7 +9,7 @@ import com.chernegasergiy.xauth.common.exception.XAuthException;
 import com.chernegasergiy.xauth.common.i18n.Translator;
 import com.chernegasergiy.xauth.common.platform.PlatformPlayer;
 import com.chernegasergiy.xauth.common.platform.PlatformSender;
-import com.chernegasergiy.xauth.grpc.PlayerInfoResponse;
+import com.chernegasergiy.xauth.common.daemon.protocol.PlayerInfoResponse;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -186,17 +186,17 @@ public final class XAuthCommands {
                 sender.sendMessage(t(sender, "messages.unexpected_error"));
                 return;
             }
-            if (!info.getExists()) {
+            if (!info.exists()) {
                 sender.sendMessage(t(sender, "messages.player_not_registered", "player_name", playerName));
                 return;
             }
             sender.sendMessage(t(sender, "messages.xauth_lookup_daemon_info",
-                    "player_name", info.getUsername().isEmpty() ? playerName : info.getUsername(),
-                    "is_banned", yesNo(info.getIsBanned()),
-                    "has_2fa", yesNo(info.getHas2Fa()),
-                    "last_ip", info.getLastIp().isEmpty() ? "N/A" : info.getLastIp(),
+                    "player_name", info.username().isEmpty() ? playerName : info.username(),
+                    "is_banned", yesNo(info.isBanned()),
+                    "has_2fa", yesNo(info.has2Fa()),
+                    "last_ip", info.lastIp().isEmpty() ? "N/A" : info.lastIp(),
                     "last_login", formatLastLogin(info),
-                    "failed_attempts", info.getFailedAttempts()));
+                    "failed_attempts", info.failedAttempts()));
         }, core.platform().mainThread());
     }
 
@@ -266,7 +266,7 @@ public final class XAuthCommands {
     }
 
     private static String formatLastLogin(PlayerInfoResponse info) {
-        return info.getLastLogin() > 0 ? DATE_FORMAT.format(Instant.ofEpochSecond(info.getLastLogin())) : "N/A";
+        return info.lastLogin() > 0 ? DATE_FORMAT.format(Instant.ofEpochSecond(info.lastLogin())) : "N/A";
     }
 
     private String t(PlatformSender sender, String key, Object... args) {
