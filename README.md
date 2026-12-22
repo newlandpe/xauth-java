@@ -5,14 +5,14 @@
 > [!CAUTION]
 > **Experimental Software Notice**
 >
-> `xauth-java` is the Java port of [`xauth-pmmp`](https://github.com/xauth-ecosystem/xauth-pmmp): a thin client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over NDJSON-RPC.
+> `xauth-java` is the Java port of [`xauth-pmmp`](https://github.com/newlandpe/xauth-pmmp): a thin client plugin for the centralized [`xauthd`](https://github.com/newlandpe/xauthd) authentication daemon over NDJSON-RPC.
 >
 > - Accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`, not on the game server.
 > - Only the Paper/Spigot plugin is tested against a live server, by the [end-to-end tests](#end-to-end-tests). The PowerNukkitX and Cloudburst plugins have not been tested live yet.
 
-[![Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml)
+[![Build](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml)
 
-Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and **Cloudburst Nukkit** (Bedrock Edition) powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
+Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and **Cloudburst Nukkit** (Bedrock Edition) powered by the centralized [`xauthd`](https://github.com/newlandpe/xauthd) Rust daemon.
 
 ## Features
 
@@ -54,13 +54,13 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
 
 ## Prerequisites
 
-1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/xauth-ecosystem/xauthd) with its `rpc_address`, templates, and database.
+1. **A running `xauthd` daemon:** set up [`xauthd`](https://github.com/newlandpe/xauthd) with its `rpc_address`, templates, and database.
 2. **Java 17 or newer** for Paper/Spigot, **Java 21 or newer** for PowerNukkitX and Cloudburst Nukkit.
 3. **Paper/Spigot 1.20+**, **PowerNukkitX 3.x**, or **Cloudburst Nukkit**.
 
 ## Installation
 
-1. Download `XAuth-Paper-<version>.jar`, `XAuth-Nukkit-<version>.jar`, or `XAuth-Cloudburst-<version>.jar` from [Releases](https://github.com/xauth-ecosystem/xauth-java/releases) or the latest [Build](https://github.com/xauth-ecosystem/xauth-java/actions/workflows/build.yml) run.
+1. Download `XAuth-Paper-<version>.jar`, `XAuth-Nukkit-<version>.jar`, or `XAuth-Cloudburst-<version>.jar` from [Releases](https://github.com/newlandpe/xauth-java/releases) or the latest [Build](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml) run.
 2. Put it in the server's `plugins/` folder, start the server once to generate `plugins/XAuth/config.yml`, then stop it.
 3. Point `config.yml` at your `xauthd` instance:
    ```yaml
@@ -240,7 +240,7 @@ The plugin JARs land in `paper/build/libs/`, `nukkit/build/libs/`, and `cloudbur
 
 The [End-to-end](.github/workflows/e2e.yml) workflow runs them on every push and pull request against Spigot 1.20.4 and Paper 1.20.4, 1.21.11, and 26.1.2.
 
-To run them locally, you need Node.js, a server JAR (a [Paper download](https://papermc.io/downloads/paper) or a Spigot JAR built with [BuildTools](https://www.spigotmc.org/wiki/buildtools/)), and an `xauthd` binary built from [its repository](https://github.com/xauth-ecosystem/xauthd):
+To run them locally, you need Node.js, a server JAR (a [Paper download](https://papermc.io/downloads/paper) or a Spigot JAR built with [BuildTools](https://www.spigotmc.org/wiki/buildtools/)), and an `xauthd` binary built from [its repository](https://github.com/newlandpe/xauthd):
 
 ```bash
 ./gradlew :paper:build
