@@ -1,6 +1,6 @@
 [versions]
 gson = "2.15.0"
-spigot = "1.20.4-R0.1-SNAPSHOT"
+spigot = "26.4.1-R0.1-SNAPSHOT"
 powernukkitx = "3.0.8-SNAPSHOT"
 nukkit = "1.0-SNAPSHOT"
 junit = "5.12.2"
