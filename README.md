@@ -60,6 +60,8 @@ Each JAR bundles Gson and relocates `com.google.*` under `com.chernegasergiy.xau
 
 ## Installation
 
+To get XAuth running on your Java or Cloudburst server, follow these steps:
+
 1. Download `XAuth-Paper-<version>.jar`, `XAuth-Nukkit-<version>.jar`, or `XAuth-Cloudburst-<version>.jar` from [Releases](https://github.com/newlandpe/xauth-java/releases) or the latest [Build](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml) run.
 2. Put it in the server's `plugins/` folder, start the server once to generate `plugins/XAuth/config.yml`, then stop it.
 3. Point `config.yml` at your `xauthd` instance:
