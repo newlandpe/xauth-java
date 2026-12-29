@@ -1,6 +1,6 @@
 [![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/banner-direct.svg)](https://stand-with-ukraine.pp.ua)
 
-# <img src=".github/logo.png" align="right" width="128" alt="XAuth logo">XAuth (`xauth-java`)
+# <img src=".github/logo.png" align="right" width="128" alt="XAuth logo">XAuth (`xauth-java`) [![Build](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml)
 
 > [!CAUTION]
 > **Experimental Software Notice**
@@ -9,8 +9,6 @@
 >
 > - Accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`, not on the game server.
 > - Only the Paper/Spigot plugin is tested against a live server, by the [end-to-end tests](#end-to-end-tests). The PowerNukkitX and Cloudburst plugins have not been tested live yet.
-
-[![Build](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/newlandpe/xauth-java/actions/workflows/build.yml)
 
 Authentication plugin for **Paper/Spigot** (Java Edition), **PowerNukkitX**, and **Cloudburst Nukkit** (Bedrock Edition) powered by the centralized [`xauthd`](https://github.com/newlandpe/xauthd) Rust daemon.
 
