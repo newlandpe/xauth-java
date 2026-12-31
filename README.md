@@ -255,11 +255,18 @@ npm test
 
 The tests use ports `25565`, `50052`, and `8080`. Server and `xauthd` logs stay in `e2e/work/`.
 
+## Translations
+
+XAuth translations are coordinated in the [NewLand Translations project](https://weblate.fyennyi.pp.ua/engage/xauth/). Both plugin implementations are available there as separate components:
+
+- **Java** contains the messages used by `xauth-java`.
+- **PocketMine-MP** contains the messages used by `xauth-pmmp`.
+
+Choose a language and the **Java** component to translate this plugin. In Weblate, you can fill in missing messages or improve existing translations without cloning the repository. The project also includes a shared glossary to keep XAuth terminology consistent across both implementations.
+
 ## Contributing
 
 Contributions are welcome and appreciated! Here's how you can contribute:
-
-Help translate XAuth through [NewLand Translations](https://weblate.fyennyi.pp.ua/engage/xauth/).
 
 1. Fork the project
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
