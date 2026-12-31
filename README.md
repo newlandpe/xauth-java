@@ -259,6 +259,8 @@ The tests use ports `25565`, `50052`, and `8080`. Server and `xauthd` logs stay 
 
 Contributions are welcome and appreciated! Here's how you can contribute:
 
+Help translate XAuth through [NewLand Translations](https://weblate.fyennyi.pp.ua/engage/xauth/).
+
 1. Fork the project
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
