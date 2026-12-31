@@ -79,11 +79,12 @@ async function main() {
 
   fs.rmSync(WORK, { recursive: true, force: true })
   const xauthdDir = path.join(WORK, 'xauthd')
+  const xauthdConfigDir = path.join(xauthdDir, 'xauthd')
   const serverDir = path.join(WORK, 'server')
-  fs.mkdirSync(xauthdDir, { recursive: true })
+  fs.mkdirSync(xauthdConfigDir, { recursive: true })
   fs.mkdirSync(path.join(serverDir, 'plugins'), { recursive: true })
-  fs.copyFileSync(path.join(__dirname, 'xauthd.toml'), path.join(xauthdDir, 'xauthd.toml'))
-  fs.cpSync(xauthdTemplates, path.join(xauthdDir, 'templates'), { recursive: true })
+  fs.copyFileSync(path.join(__dirname, 'xauthd.toml'), path.join(xauthdConfigDir, 'xauthd.toml'))
+  fs.cpSync(xauthdTemplates, path.join(xauthdConfigDir, 'templates'), { recursive: true })
   fs.copyFileSync(path.join(__dirname, 'server.properties'), path.join(serverDir, 'server.properties'))
   fs.copyFileSync(plugin, path.join(serverDir, 'plugins', path.basename(plugin)))
   fs.writeFileSync(path.join(serverDir, 'eula.txt'), 'eula=true\n')
@@ -94,7 +95,11 @@ async function main() {
     30000, 'the plugin to register its command stream with xauthd',
   )
   const startXauthd = async () => {
-    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir, { ...process.env, RUST_LOG: 'warn,xauth_core::transport::rpc=info' })
+    xauthd = start('xauthd', xauthdBin, ['start'], xauthdDir, {
+      ...process.env,
+      XDG_CONFIG_HOME: xauthdDir,
+      RUST_LOG: 'warn,xauth_core::transport::rpc=info',
+    })
     await waitFor(() => xauthd.assertRunning() || portOpen(XAUTHD_PORT), 120000, 'xauthd to listen')
   }
   const stopXauthd = () => stop(xauthd, () => xauthd.kill('SIGTERM'))
